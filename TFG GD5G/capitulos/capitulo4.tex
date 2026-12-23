@@ -13,8 +13,9 @@ MATLAB \texttt{simulacion\_cobertura\_5g.m}, junto con
 \texttt{exportar\_json.m}, genera los escenarios de referencia con Longley--Rice o con
 el \textit{fallback} disponible en MATLAB. Para las nuevas peticiones web, el backend
 Spring Boot ejecuta un motor Java FSPL+Deygout y guarda también la salida en JSON. Los
-resultados de ambos motores comparten el propósito de visualizar RSRP, pero no son
-intercambiables ni utilizan necesariamente el mismo modelo o terreno.
+resultados de ambos motores comparten el propósito de visualizar un proxy de potencia
+etiquetado como RSRP, pero no son intercambiables ni utilizan necesariamente el mismo
+modelo o terreno.
 
 Decidimos dividir el script en nueve bloques ejecutables de forma independiente porque
 durante el desarrollo fue clave poder validar cada paso por separado antes de encadenarlos.
@@ -34,7 +35,7 @@ El Cuadro~\ref{tab:bloques_matlab} los resume.
 2 & Cuadrícula de receptores    & Genera el \textit{meshgrid} de puntos de muestreo \\
 3 & Elevación SRTM              & Carga e interpola el MDT en la cuadrícula \\
 4 & Modelo de propagación       & Calcula $P_{rx}$ en cada punto (LR-ITM o COST-231) \\
-5 & Cálculo del RSRP            & Convierte $P_{rx}$ a RSRP según 3GPP TS 38.215 \\
+5 & Proxy de potencia           & Normaliza $P_{rx}$ con supuestos del prototipo; no calcula SS-RSRP según 3GPP \\
 6 & Visualización               & Genera \textit{heatmaps} y estadísticas de cobertura \\
 7 & Exportación a JSON          & Serializa los resultados para el backend \\
 8 & Prueba de referencia FSPL  & Comprueba casos teóricos bajo hipótesis de espacio libre \\
@@ -43,7 +44,7 @@ El Cuadro~\ref{tab:bloques_matlab} los resume.
 \end{table}
 
 El flujo es lineal: parámetros $\rightarrow$ cuadrícula $\rightarrow$ elevación
-$\rightarrow$ $P_{rx}$ $\rightarrow$ RSRP $\rightarrow$ JSON. El fichero de salida, nombrado
+$\rightarrow$ $P_{rx}$ $\rightarrow$ proxy etiquetado RSRP $\rightarrow$ JSON. El fichero de salida, nombrado
 con un UUID v4, es el único artefacto que cruza la frontera hacia el resto del sistema.
 
 \subsection{Parámetros del sistema radiante (Bloque 1)}
@@ -85,7 +86,7 @@ Con estos valores, la EIRP queda en:
 \end{equation}
 
 En el escenario MATLAB de referencia, el área tiene 3~km de lado y se generan
-$60 \times 60 = 3600$ puntos. Al incluir ambos extremos, el paso efectivo es
+$60 \times 60 = 3600$ puntos de muestreo. Al incluir ambos extremos, el paso efectivo es
 $3000/(60-1)\approx 50{,}85$~m. El generador actual persiste ese valor efectivo en el JSON;
 los ficheros históricos ya existentes no se regeneraron. Esta configuración es una
 elección de muestreo; no se atribuye un tiempo de ejecución sin una medición reproducible.
@@ -110,7 +111,7 @@ gridSpacing_m = areaKm * 1000 / (nPuntos - 1);  % paso efectivo: aprox. 50.85 m
 \subsection{Generación de la cuadrícula de receptores (Bloque 2)}
 \label{sec:matlab_grid}
 
-Para situar los 3600 receptores sobre el mapa hay que convertir el área en kilómetros a
+Para situar los 3600 puntos de muestreo sobre el mapa hay que convertir el área en kilómetros a
 incrementos en grados geográficos. Usamos la aproximación lineal estándar para latitudes
 medias:
 
@@ -258,7 +259,7 @@ donde $d$ está en metros y $f_c$ en Hz. La diferencia respecto al modelo activo
 las hipótesis adicionales de este último y no aísla por sí sola el efecto del terreno.
 Esta comparación se calcula en el bloque 8.
 
-\subsection{Cálculo del RSRP (Bloque 5)}
+\subsection{Cálculo del proxy de potencia (Bloque 5)}
 \label{sec:matlab_rsrp}
 
 $P_{rx}$ representa la potencia total integrada sobre todo el ancho de banda del canal.
@@ -310,19 +311,18 @@ RSRP_grid = reshape(RSRP_dBm, nPuntos, nPuntos);
 
 \begin{table}[H]
 \centering
-\caption{Intervalos visuales de RSRP adoptados por el prototipo.}
+\caption{Intervalos visuales del proxy de potencia adoptados por el prototipo.}
 \label{tab:rsrp_umbrales}
-\begin{tabular}{|l|c|l|}
+\begin{tabularx}{\textwidth}{|l|c|X|}
 \hline
-\textbf{Etiqueta visual} & \textbf{Rango RSRP} & \textbf{Descripción orientativa} \\
+\textbf{Etiqueta visual} & \textbf{Rango del proxy} & \textbf{Descripción} \\
 \hline
-Muy alto      & $\geq -80$~dBm          & Extremo superior de la escala visual \\
-Alto          & $[-90, -80)$~dBm        & Nivel superior respecto a los intervalos siguientes \\
-Intermedio    & $[-100, -90)$~dBm       & Nivel intermedio de la escala visual \\
-Bajo          & $[-110, -100)$~dBm      & Nivel inferior de la escala visual \\
-Muy bajo      & $< -110$~dBm            & Extremo inferior de la escala visual \\
+Excelente     & $[-70, -40]$~dBm        & Extremo superior de la escala visual \\
+Buena         & $[-85, -70)$~dBm        & Nivel alto relativo en la escala visual \\
+Aceptable     & $[-100, -85)$~dBm       & Nivel intermedio relativo en la escala visual \\
+Débil         & $[-140, -100)$~dBm      & Extremo inferior de la escala visual \\
 \hline
-\end{tabular}
+\end{tabularx}
 \end{table}
 
 \subsection{Exportación de resultados a JSON (Bloque 7)}
@@ -351,7 +351,9 @@ transformaciones intermedias:
     "terrain_data": "SRTM_90m_global"
   },
   "coveragePoints": [
-    { "lat": 40.2764, "lng": -3.8356, "rsrp": -97.4 },
+    { "lat": 40.2764,
+      "lng": -3.8356,
+      "rsrp": -97.4 },
     ...
   ]
 }
@@ -466,7 +468,8 @@ El directorio de datos se normaliza en el constructor con
 \textit{path traversal}: cualquier ruta resuelta que no empiece por el directorio base
 se rechaza con un \texttt{SimulationNotFoundException}. Además, antes de acceder al
 sistema de ficheros, el método \texttt{getById} valida que el identificador recibido
-sea un UUID~v4 conforme a RFC~4122 mediante la expresión regular:
+tenga el formato genérico 8-4-4-4-12 de dígitos hexadecimales mediante la
+expresión regular siguiente. La expresión no valida la versión ni la variante RFC~4122:
 
 \begin{center}
 \texttt{[0-9a-fA-F]\{8\}-[0-9a-fA-F]\{4\}-}\\
@@ -783,7 +786,7 @@ prácticas recomendadas en Angular moderno.
 \subsection{Arquitectura de componentes}
 \label{sec:frontend_componentes}
 
-La aplicación está compuesta por ocho componentes, cada uno independiente y declarado
+La aplicación contiene once componentes visuales, cada uno independiente y declarado
 con \texttt{standalone:~true}. El Cuadro~\ref{tab:componentes_angular} los enumera junto
 con su responsabilidad.
 
@@ -803,12 +806,17 @@ con su responsabilidad.
 \texttt{CoverageLegendComponent}   & Leyenda de colores del \textit{heatmap} \\
 \texttt{SimulationConfigComponent} & Formulario de parámetros, colocación del transmisor y ejecución del POST \\
 \texttt{ComparisonViewComponent} & Comparación de dos escenarios en mapas y paneles de parámetros \\
+\texttt{CalibrationComponent} & Importación de observaciones compatibles y consulta de calibraciones \\
+\texttt{RecommendationComponent} & Configuración de rejillas y solicitud de recomendaciones de emplazamiento \\
+\texttt{LinkProfileComponent} & Consulta de perfil de enlace y primera zona de Fresnel \\
 \hline
 \end{tabularx}
 \end{table}
 
 \texttt{AppComponent} actúa como raíz: importa los componentes
-\texttt{Header}, \texttt{Sidebar}, \texttt{Map} e \texttt{InfoPanel}, y en su
+\texttt{Header}, \texttt{Sidebar}, \texttt{Map}, \texttt{InfoPanel},
+\texttt{ComparisonView}, \texttt{Calibration}, \texttt{Recommendation} y
+\texttt{LinkProfile}, y en su
 método \texttt{ngOnInit} invoca \texttt{SimulationService.loadSimulations()} para
 cargar el listado inicial desde el backend. Si la petición falla, se muestra un
 \textit{banner} de error con botón de reintento que vuelve a llamar al mismo método.
@@ -820,49 +828,31 @@ cargar el listado inicial desde el backend. Si la petición falla, se muestra un
 de la aplicación. Está registrado con \texttt{providedIn:~'root'}, lo que lo convierte
 en un \textit{singleton} inyectable en cualquier componente.
 
-El estado interno se gestiona con cinco \textit{signals} de escritura
-(\texttt{WritableSignal}): \texttt{simulations} (lista cargada),
-\texttt{selectedSimulationId} (UUID activo), \texttt{rsrpThreshold} (umbral del
-filtro, inicializado a $-140$~dBm), \texttt{selectedPoint} (punto clicado en el
-mapa), \texttt{loading} y \texttt{error}. A partir de ellos se derivan cuatro
-\textit{computed signals} de solo lectura, entre los que destaca
-\texttt{filteredCoveragePoints}:
+El estado interno combina varios \textit{signals} de escritura
+(\texttt{WritableSignal}), entre ellos \texttt{simulations},
+\texttt{simulationSummaries}, \texttt{selectedSimulationId},
+\texttt{rsrpThreshold}, \texttt{selectedPoint}, \texttt{loading} y los estados de
+error, operación y terreno. De ellos se derivan señales calculadas, como
+\texttt{currentSimulation} y \texttt{filteredCoveragePoints}:
 
 \begin{lstlisting}[language=JavaScript, caption={Servicio de simulaciones (fragmento de \texttt{simulation.service.ts}).}, label={cod:sim_service}]
-@Injectable({ providedIn: 'root' })
-export class SimulationService {
-  private readonly http = inject(HttpClient);
-  private simulations        = signal<Simulation[]>([]);
-  private selectedSimulationId = signal<string | null>(null);
-  private rsrpThreshold      = signal<number>(-140);
-  readonly loading           = signal<boolean>(false);
-  readonly error             = signal<string | null>(null);
+private simulations = signal<Simulation[]>([]);
+private simulationSummaries = signal<AvailableSimulationSummary[]>([]);
+private selectedSimulationId = signal<string | null>(null);
+private rsrpThreshold = signal<number>(-140);
+private selectedPoint = signal<CoveragePoint | null>(null);
 
-  readonly filteredCoveragePoints = computed(() => {
-    const sim = this.currentSimulation();
-    const thr = this.rsrpThreshold();
-    if (!sim) return [];
-    return sim.coverage_points.filter(p => p.rsrp_dbm >= thr);
-  });
+readonly currentSimulation = computed(() => {
+  const id = this.selectedSimulationId();
+  return this.simulations().find(s => s.simulation_id === id) || null;
+});
 
-  async loadSimulations(): Promise<void> {
-    this.loading.set(true);  this.error.set(null);
-    try {
-      const summaries = await firstValueFrom(
-        this.http.get<ApiSimulationSummary[]>(API_BASE));
-      const partial: Simulation[] = summaries.map(s => ({
-        simulation_id: s.id, metadata: s.metadata,
-        coverage_area: { width_km: 3, height_km: 3, grid_spacing_m: 50 },
-        coverage_points: []
-      }));
-      this.simulations.set(partial);
-      if (partial.length > 0)
-        await this.selectSimulation(partial[0].simulation_id);
-    } catch (e) {
-      this.error.set('No se pudo conectar con el backend.');
-    } finally { this.loading.set(false); }
-  }
-}
+readonly filteredCoveragePoints = computed(() => {
+  const simulation = this.currentSimulation();
+  const threshold = this.rsrpThreshold();
+  if (!simulation) return [];
+  return simulation.coverage_points.filter(point => point.rsrp_dbm >= threshold);
+});
 \end{lstlisting}
 
 El flujo de carga opera en dos fases: primero se solicitan los resúmenes (sin
@@ -871,7 +861,7 @@ seleccionar una simulación, se pide el JSON completo con los puntos de cobertur
 y se actualiza la lista reactiva con \texttt{simulations.update()}. Este patrón
 evita transferir datos pesados hasta que el usuario los necesita realmente.
 
-La función \texttt{normalizeRsrp} convierte el valor RSRP al rango $[0, 1]$ para
+La función \texttt{normalizeRsrp} limita el proxy de potencia al rango $[0, 1]$ para
 el gradiente del \textit{heatmap} mediante la expresión
 $(\text{RSRP} + 140) / 100$, donde $-140$~dBm se mapea a 0 y $-40$~dBm a 1.
 
@@ -940,7 +930,7 @@ cartográficas y un selector visual integrado en el mapa.
 El servicio define tres temas raster seleccionables desde la interfaz, todos ellos
 servidos desde CDN públicos sin requerir clave de API:
 
-\begin{table}[h!]
+\begin{table}[!ht]
 \centering
 \caption{Cartografías disponibles en el frontend.}
 \label{tab:cartografias}
@@ -1042,6 +1032,13 @@ El \texttt{InfoPanelComponent} se activa al hacer clic en un punto del mapa y mu
 el nivel RSRP con un indicador visual de barras (1 a 4 segmentos según el intervalo
 visual del prototipo), las coordenadas geográficas y los intervalos visuales
 propios del prototipo. Los valores son simulados, no mediciones.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figs/captura_demo_sintetica.png}
+\caption{Interfaz del prototipo durante una ejecución local con datos sintéticos ilustrativos. Mapa base: \textcopyright{} OpenStreetMap contributors. La captura no representa mediciones ni valida la cobertura.}
+\label{fig:captura_demo_sintetica}
+\end{figure}
 
 \subsection{Gestión del estado con \textit{signals}}
 \label{sec:frontend_signals}

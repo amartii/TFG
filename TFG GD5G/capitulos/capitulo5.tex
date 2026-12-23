@@ -26,6 +26,23 @@ segundo de arco por píxel (resolución nominal cercana a 30~m, dependiente de l
 El fichero lleva una etiqueta SRTM, pero no se conserva una ficha de adquisición o una
 suma de verificación que permita documentar su cadena de procedencia.
 
+\paragraph{Procedencia y licencia del terreno.}
+El GeoTIFF histórico \texttt{srtm\_fuenlabrada.tif} no está incluido en el checkout
+actual, por lo que no se han podido volver a leer sus metadatos ni ejecutar de nuevo la
+comparación. Según la inspección histórica disponible, medía $3601\times3601$ muestras,
+declaraba WGS~84, resolución de un segundo de arco y \texttt{PixelIsPoint}; el registro
+no conserva un código EPSG, fecha de descarga, \textit{checksum} ni una etiqueta NoData.
+La ausencia de una etiqueta NoData no demuestra que todas las celdas contengan elevación
+válida. Tampoco consta una licencia aplicable al fichero.
+
+Como fuentes candidatas consultadas el 23 de diciembre de 2026, USGS describe SRTM
+1~Arc-Second Global como un producto de 1 segundo de arco con referencia horizontal
+WGS~84, vertical EGM96 y distribución abierta~\cite{usgs_srtm1_metadata}. El catálogo
+SRTM GL1 de OpenTopography indica coordenadas horizontales WGS~84 (EPSG:4326), verticales
+EPSG:5773 y ``Use License: Not Provided''~\cite{opentopography_srtm_gl1}. Ninguna de
+estas fichas identifica el fichero histórico concreto; por tanto, no se atribuyen al
+GeoTIFF local esa resolución, CRS, tratamiento de vacíos o condiciones de licencia.
+
 \paragraph{Tipo de pixel.}
 La clave GeoKey \texttt{GTRasterTypeGeoKey} del GeoTIFF histórico indicaba
 \texttt{PixelIsPoint} en el raster de $3601\times3601$ píxeles. La corrección del

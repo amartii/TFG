@@ -8,8 +8,9 @@
 % ============================================================
 
 La quinta generación de redes móviles (5G NR, \textit{New Radio}) quedó especificada por
-el \textit{3rd Generation Partnership Project} (3GPP) a partir de la Release~15, publicada
-en su versión completa en junio de 2018 \cite{3gpp_rel15_2018}. Su diseño rompe con la
+el \textit{3rd Generation Partnership Project} (3GPP) a partir de la Release~15. La
+versión 15.0.0 del informe de resumen de sus trabajos se publicó en 2019
+\cite{3gpp_rel15_2018}. Su diseño rompe con la
 filosofía de las generaciones anteriores al separar el plano de control del plano de usuario
 (\textit{Control/User Plane Separation}, CUPS) y al definir desde el inicio una arquitectura
 de red de acceso radioelétrico (RAN) preparada para dividirse en unidades funcionales
@@ -41,9 +42,9 @@ estratosféricas (HAPS), que son de especial relevancia para escenarios táctico
 sin infraestructura fija \cite{3gpp_rel17_2022}.
 
 \paragraph{Escenarios de uso y KPIs.} El estándar IMT-2020 de la ITU-R agrupa los servicios
-5G en tres familias: eMBB (\textit{enhanced Mobile Broadband}, pico $> 20$~Gbps en DL),
-URLLC (latencia < 1~ms, disponibilidad 99,999~\%) y mMTC (\textit{massive Machine-Type
-Communications}, 10$^6$ dispositivos/km$^2$). Las métricas de calidad de señal en la
+5G en tres familias: eMBB (\textit{enhanced Mobile Broadband}), URLLC
+(\textit{Ultra-Reliable Low-Latency Communications}) y mMTC (\textit{massive Machine-Type
+Communications}). Las métricas de calidad de señal en la
 interfaz radio más habituales son el RSRP (\textit{Reference Signal Received Power})
 definido en 3GPP TS 38.215 \cite{3gpp_ts38215_2022} y el RSRQ (\textit{Reference Signal
 Received Quality}). TS 38.133,
@@ -65,14 +66,10 @@ El operador del despliegue controla completamente la core y el acceso radio, lo 
 la dependencia de la red comercial y permite priorizar el tráfico de misión crítica
 \cite{camp2020tactical5g}.
 
-Las soluciones comerciales más extendidas en el mercado de defensa y protección civil
-incluyen la \textit{Mobile Edge Computing Box} de Ericsson (basada en gNodeB de
-interior con core 5G integrada en un rack de 19"), la plataforma de Huawei para
-redes privadas 5G y el sistema TAC-5G de L3Harris. En España, el programa RAPAZ del
-Ejército de Tierra explora el uso de burbujas 4G/5G privadas sobre vehículos tácticos
-ligeros. Todos estos sistemas enfrentan el mismo problema: sin una herramienta de
-planificación rápida y precisa, el operador táctico no puede estimar la cobertura antes
-de posicionar la antena.
+Las redes privadas y los sistemas de comunicaciones desplegables abarcan productos y
+configuraciones heterogéneos. Esta memoria no compara plataformas comerciales, su
+rendimiento ni su adecuación operativa: el prototipo se limita a una antena y a
+simulaciones que no se han contrastado con medidas de campo.
 
 % ============================================================
 \section{Modelos de propagación radioeléctrica}
@@ -196,34 +193,11 @@ desde la perspectiva de su adecuación a un despliegue táctico, considerando su
 licencia, los motores de propagación, la disponibilidad de datos de terreno y las opciones
 de integración. No se dispone de un ensayo homogéneo de rendimiento entre ellas.
 
-\paragraph{Xirio Online.} Plataforma SaaS española de INDRA que ofrece cálculo de
-cobertura por \textit{ray-tracing} y modelos estadísticos sobre cartografía. Su acceso
-comercial está sujeto a las modalidades y condiciones vigentes del proveedor, por lo que
-no se asigna aquí un precio anual no contrastado. Las características de integración y
-rendimiento deben verificarse para la modalidad concreta contratada \cite{xirio2024}.
-
-\paragraph{Atoll (Forsk).} Herramienta de escritorio y de red que soporta LTE, 5G NR y
-Wi-Fi. Es el estándar de facto en los departamentos de ingeniería de los operadores europeos.
-Gestiona propagación con modelos SPM (\textit{Standard Propagation Model}), Longley-Rice y
-\textit{ray-tracing}. El coste de licencia (decenas de miles de euros por sede) y la
-dependencia de Windows la hacen inviable para un TFG.
-
-\paragraph{SPLAT!} Herramienta de código abierto para Linux desarrollada por John
-Magliacane (KD2BD) \cite{splat2011}, que aplica el modelo Longley-Rice sobre ficheros de
-terreno SRTM. Permite calcular curvas de cobertura y enlaces punto a punto con resolución
-de 1 arco-segundo (30~m). Su interfaz de línea de comandos es sencilla pero no ofrece
-visualización interactiva ni exportación JSON directa, lo que dificulta su integración en
-un pipeline moderno.
-
-\paragraph{CloudRF.} Servicio \textit{freemium} web que expone el motor SPLAT!/ITM a
-través de una API REST y un \textit{front-end} de mapa. La capa gratuita permite
-10~cálculos/día con resolución degradada; la versión de pago soporta alta resolución y
-\textit{bulk jobs}. La dependencia de conectividad con los servidores del proveedor la
-descarta para uso táctico en zonas sin acceso a internet \cite{cloudrf2024}.
-
-\paragraph{RadioMobile.} Herramienta gratuita de Roger Coude (VE2DBE) para Windows,
-orientada a radioaficionados y emergencias. Usa modelos ITM e ITU-R P.370. Su interfaz
-ha quedado obsoleta y carece de soporte para 5G NR.
+\paragraph{Herramientas comerciales y abiertas.} Xirio Online, Atoll, SPLAT! y CloudRF
+son ejemplos de herramientas de planificación radioeléctrica con modelos de distribución
+y capacidades diferentes. Esta revisión no es un ensayo comparativo: no se verifican
+precios, límites de uso, motores disponibles por modalidad, rendimiento ni funcionamiento
+sin conexión. Por ello, no se extraen conclusiones de superioridad o idoneidad operativa.
 
 \subparagraph{Gap identificado.} El prototipo de este TFG combina la consulta de escenarios MATLAB precalculados con una
 simulación interactiva bajo demanda en Java, mediante una API REST y una interfaz web. La
@@ -259,14 +233,10 @@ y describen tres tipos según su capacidad:
     objetivo definido.
 \end{itemize}
 
-En el ámbito de las telecomunicaciones, los gemelos digitales han encontrado aplicación en
-dos frentes principales. En la \textbf{optimización de redes}: operadores como Ericsson y
-Nokia han presentado plataformas de gemelo digital de red que agregan trazas de OSS/BSS y
-KPIs de celda para detectar anomalías y sugerir resintonizaciones automáticas de parámetros
-RAN \cite{itu2021dt_networks}. En la \textbf{planificación de despliegue}: grupos de
-investigación como el de la Universidad de Oulu han propuesto gemelos digitales de zona
-urbana para seleccionar emplazamientos de small cells con validación antes del despliegue
-físico.
+En el ámbito de las telecomunicaciones se han estudiado conceptos y retos de redes
+representadas mediante gemelos digitales \cite{itu2021dt_networks}. La referencia citada
+no se utiliza aquí para atribuir capacidades concretas a proveedores ni para afirmar
+resultados de validación de despliegues.
 
 Para describir la madurez de este proyecto se distinguen tres hitos inspirados en la
 clasificación de Fuller et al. El nivel \textbf{descriptivo}, implementado, representa los
@@ -291,21 +261,14 @@ simulación de canal con NS-3, con enfoque en la optimización de \textit{beamfo
 masivo (mMIMO). Su plataforma es muy precisa en entornos estáticos conocidos pero no
 aborda el problema de la planificación rápida sobre terreno desconocido.
 
-Alraih et al. \cite{alraih2022survey} realizan una revisión de modelos de propagación para
-bandas superiores a 6~GHz (\textit{millimeter-wave}) relevantes para 5G y mmWave. Si bien
-este TFG se centra en FR1 (sub-6~GHz), algunos de sus resultados sobre la sensibilidad del
-error de predicción al modelo elegido son directamente aplicables.
-
-En el ámbito de herramientas abiertas, Gast et al. describen el uso de SPLAT! para
-planificación de redes de emergencia 802.11 sobre SRTM y validan el modelo frente a
-medidas GPS en campo \cite{gast2005wifi}. Su metodología de validación (RMSE de RSSI
-frente a distancia) es la referencia directa para el protocolo de validación experimental
-del modelo propuesto en este TFG (Cap.~\ref{cap:capitulo5}).
+Alraih et al. \cite{alraih2022survey} analizan requisitos y consideraciones de las
+comunicaciones móviles 6G. El artículo no se caracteriza en esta memoria como una revisión
+de propagación mmWave ni se extrapolan sus resultados al prototipo FR1.
 
 \paragraph{Diferenciación de este TFG.} Frente a los trabajos anteriores, la contribución
-de este proyecto combina cuatro elementos que no aparecen juntos en la literatura revisada:
-(1)~integración del modelo Longley-Rice con escenarios cuyos metadatos declaran
-\texttt{SRTM\_90m\_global}; (2)~API REST Spring Boot como capa de servicio; (3)~visualización
-Angular con heatmap interactivo y selección de punto en el mapa; y (4)~foco explícito en
-el escenario de burbuja táctica desplegable, con especial atención a la usabilidad del
-operador en campo. El código es abierto y reproducible bajo licencia MIT.
+la literatura considerada aquí combina escenarios de referencia MATLAB, predicciones Java
+bajo demanda y visualización web. Esta observación describe el alcance de la revisión
+realizada, no una afirmación exhaustiva de novedad. El prototipo no se ha evaluado con
+operadores en campo. El repositorio público no contiene una licencia de código; su
+publicación no concede por sí sola derechos de reutilización. La decisión de licencia
+sigue pendiente.

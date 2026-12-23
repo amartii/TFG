@@ -17,7 +17,7 @@ REST y de la interfaz de usuario. El capítulo cierra con la justificación razo
 La especificación de requisitos se ha elaborado siguiendo un enfoque incremental: los
 requisitos iniciales se extrajeron de las necesidades del caso de uso táctico descrito en
 el Capítulo~\ref{cap:capitulo2} y se refinaron durante las iteraciones de desarrollo. Los
-requisitos RF1--RF6 describen el flujo principal y RF8--RF9 sus apoyos de observaciones
+requisitos RF1--RF6 describen el flujo principal y RF7--RF8 sus apoyos de observaciones
 y calibración. La implementación actual no se conecta con una burbuja física; el
 recorrido principal se comprobó con datos sintéticos y la evaluación completa de
 las capacidades de apoyo sigue pendiente.
@@ -65,10 +65,10 @@ RF6 & \textbf{Implementado, alcance inicial.} Permitir solicitar una
       calcula FSPL+Deygout sobre el raster local. MATLAB se conserva como
       motor de referencia y comparación, no como motor de esta petición. & Alta \\
 \hline
-RF8 & Importar observaciones georreferenciadas compatibles con el proxy
+RF7 & Importar observaciones georreferenciadas compatibles con el proxy
       de potencia, indicando su procedencia y fecha. & Media \\
 \hline
-RF9 & Ajustar un desplazamiento con observaciones compatibles y evaluar
+RF8 & Ajustar un desplazamiento con observaciones compatibles y evaluar
       los residuos con datos de reserva, conservando la trazabilidad. & Media \\
 \hline
 \end{tabular}
@@ -77,9 +77,8 @@ RF9 & Ajustar un desplazamiento con observaciones compatibles y evaluar
 \subsection{Requisitos No Funcionales}
 \label{subsec:req_nofunc}
 
-Los requisitos no funcionales establecen las restricciones de calidad, rendimiento y
-compatibilidad que el sistema debe satisfacer para ser aceptable en un entorno de uso
-táctico real, donde la rapidez y la fiabilidad son críticas.
+Los requisitos no funcionales recogen objetivos de calidad, rendimiento y compatibilidad
+definidos para el prototipo. Su inclusión no implica que se hayan medido o alcanzado.
 
 \begin{table}[H]
 \centering
@@ -93,9 +92,9 @@ RNF1 & La interfaz de usuario debe ser responsiva, adaptándose
        correctamente a resoluciones de escritorio ($\geq 1280$~px) y
        tableta ($\geq 768$~px). & Usabilidad \\
 \hline
-RNF2 & El tiempo de carga y renderizado del \textit{heatmap} para una
-       simulación de 3600~puntos no debe superar los 3~segundos en un
-       equipo de gama media con conexión local. & Rendimiento \\
+RNF2 & Objetivo no verificado: el tiempo de carga y renderizado del
+       \textit{heatmap} para una simulación de 3600~puntos no debe superar
+       los 3~segundos en un equipo de gama media con conexión local. & Rendimiento \\
 \hline
 RNF3 & El backend debe ser capaz de servir entre 5 y 10 ficheros de
        simulación simultáneamente sin degradación perceptible del
@@ -111,6 +110,11 @@ RNF5 & La cobertura de líneas de código del backend debe ser superior al
 \hline
 \end{tabular}
 \end{table}
+
+Los requisitos RNF1--RNF4 son objetivos de diseño que no se han medido sistemáticamente
+en esta revisión; no se afirma que se cumplan. RNF5 se evalúa mediante el informe de
+cobertura generado junto con las pruebas Maven, cuyas cifras se actualizan en el capítulo
+de resultados.
 
 El informe Maven de fase~1, fechado el 21/11/2026, contabilizó 47 pruebas: 46 ejecutadas y
 una comparación optativa omitida, con cero fallos y errores. El XML JaCoCo de esa fase
@@ -148,6 +152,34 @@ El prototipo combina dos flujos de cálculo y consulta:
     representa los puntos RSRP sobre cartografía Leaflet.
 \end{enumerate}
 
+La Figura~\ref{fig:arquitectura} representa los flujos actuales. MATLAB genera
+escenarios fuera de la aplicación; el backend sirve esos ficheros y puede
+calcular una predicción Java bajo demanda.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  block/.style={draw, rounded corners, align=center, text width=2.7cm,
+    minimum height=1.15cm, inner sep=4pt},
+  flow/.style={->, thick},
+  both/.style={<->, thick}
+]
+  \node[block] (matlab) at (0,1.3) {MATLAB\\Longley--Rice\\escenarios de referencia};
+  \node[block] (store) at (3.8,1.3) {Ficheros JSON\\referencias y resultados};
+  \node[block] (api) at (7.6,1.3) {Backend Spring Boot\\API REST};
+  \node[block] (web) at (11.4,1.3) {Frontend Angular\\Leaflet};
+  \node[block] (engine) at (7.6,-1.2) {Motor Java\\FSPL + Deygout};
+  \node[block] (terrain) at (11.4,-1.2) {GeoTIFF local\\elevación};
+  \draw[flow] (matlab) -- node[above,font=\scriptsize]{exportación} (store);
+  \draw[both] (store) -- node[above,font=\scriptsize,align=center]{lectura y\\persistencia} (api);
+  \draw[both] (api) -- node[above,font=\scriptsize]{HTTP/JSON} (web);
+  \draw[flow] (api) -- node[right,font=\scriptsize,align=left]{petición de\\simulación} (engine);
+  \draw[both] (engine) -- node[above,font=\scriptsize,align=center]{perfiles de\\terreno} (terrain);
+\end{tikzpicture}
+\caption{Arquitectura de los flujos de referencia y de predicción bajo demanda. Fuente: elaboración propia a partir de la implementación del repositorio.}
+\label{fig:arquitectura}
+\end{figure}
+
 El bucle virtual actual parte de parámetros y terreno, calcula una predicción, la muestra
 al operador y permite comparar escenarios. El flujo desde la burbuja física hacia el
 gemelo no está conectado automáticamente a un despliegue. Existe una calibración con
@@ -167,7 +199,7 @@ realimentación aún pendiente:
     simulación al backend mediante \texttt{POST /api/simulations}. El motor Java calcula
     en la fase~1 una predicción de un único transmisor con FSPL+Deygout y guarda el resultado JSON.
     MATLAB/Longley--Rice se conserva como referencia para comparación.
-  \item \textbf{Observaciones y calibración (RF8--RF9)}: importar observaciones compatibles
+  \item \textbf{Observaciones y calibración (RF7--RF8)}: importar observaciones compatibles
     con el proxy y ajustar un desplazamiento. Se ha ensayado con datos sintéticos, sin
     conexión automática al despliegue ni actuación sobre equipos físicos.
 \end{enumerate}
@@ -342,8 +374,9 @@ sobre las peticiones entrantes:
 
 \begin{itemize}
   \item \textbf{Validación de UUID}: el parámetro de ruta \texttt{\{uuid\}} se valida
-    contra una expresión regular que verifica el formato UUID~v4 estándar
-    (8-4-4-4-12 dígitos hexadecimales con el nibble de versión fijado a~4).
+    contra una expresión regular de formato 8-4-4-4-12 dígitos hexadecimales. La
+    expresión no comprueba el nibble de versión ni la variante, por lo que no valida
+    específicamente UUID~v4.
     Las peticiones con formato incorrecto reciben una respuesta \texttt{404 Not Found}.
   \item \textbf{Protección contra \textit{path traversal}}: el servicio verifica que el
     nombre del fichero solicitado no contenga secuencias como \texttt{../} que pudieran
@@ -405,6 +438,18 @@ simulación, no una cadena literal de la ruta.
 \texttt{GET}\newline\url{/api/simulations/uuid/export} &
   Descarga el fichero JSON original de la simulación como adjunto. & 200 / 404 \\
 \hline
+\texttt{GET, POST}\newline\url{/api/simulations/uuid/calibrations} &
+  Consulta o registra resultados de calibración asociados a una simulación. & \\
+\hline
+\texttt{POST}\newline\url{/api/simulations/uuid/link-profile} &
+  Calcula un perfil de enlace y la primera zona de Fresnel. & \\
+\hline
+\texttt{POST}\newline\url{/api/recommendations} &
+  Calcula una recomendación voraz sobre una rejilla de objetivos. & \\
+\hline
+\texttt{GET}\newline\url{/api/terrain/extent} &
+  Devuelve la extensión y metadatos de lectura del GeoTIFF configurado. & 200 / 503 \\
+\hline
 \texttt{DELETE}\newline\url{/api/simulations/uuid} &
   Elimina la simulación tras la confirmación del usuario en la interfaz. Detecta una
   discrepancia entre el UUID solicitado y el contenido del fichero. & 204 / 400 / 404 / 409 / 500 \\
@@ -434,7 +479,7 @@ La API utiliza los siguientes códigos de respuesta HTTP:
     de la extensión utilizable del raster.
   \item \textbf{503 Service Unavailable}: el GeoTIFF configurado no está disponible o no
     se puede leer.
-  \item \textbf{500 Internal Server Error}: error inesperado de lectura, escritura o
+  \item \textbf{500} \textit{Internal Server Error}: error inesperado de lectura, escritura o
     borrado del sistema de ficheros. El manejador global devuelve un cuerpo JSON con el
     tipo de error y su detalle.
 \end{itemize}
@@ -447,7 +492,7 @@ La documentación de la API se genera automáticamente mediante la biblioteca
 fichero \lstinline{pom.xml} del proyecto. Esta biblioteca escanea las anotaciones de Spring
 (\lstinline{@RestController}, \lstinline{@GetMapping}, \lstinline{@PathVariable}) y genera
 una especificación OpenAPI~3.0 en tiempo de ejecución, accesible tanto en formato JSON
-(\lstinline{/v3/api-docs}) como a través de la interfaz gráfica Swagger~UI en
+(\lstinline{/api-docs}, según la configuración del proyecto) como a través de la interfaz gráfica Swagger~UI en
 \lstinline{/swagger-ui.html}.
 
 La documentación interactiva permite al desarrollador o al integrador probar los
@@ -460,15 +505,14 @@ documentación separada que pueda quedar desactualizada respecto al código fuen
 \label{sec:ui}
 % ============================================================
 
-La interfaz de usuario sigue una disposición de panel lateral con mapa principal,
-optimizada para que el operador pueda seleccionar y comparar simulaciones sin perder de
-vista el mapa de cobertura. El diseño se ha validado con \textit{mockups} de alta
-fidelidad antes de la implementación.
+La interfaz de usuario sigue una disposición de panel lateral con mapa principal, que
+permite seleccionar y comparar simulaciones junto al mapa de cobertura. No se dispone de
+una validación formal de usabilidad ni de evidencia de \textit{mockups} previos.
 
 \subsection{Componentes de la Aplicación}
 \label{subsec:componentes}
 
-La aplicación Angular se estructura en ocho componentes \textit{standalone}, cada uno con
+La aplicación Angular contiene once componentes \textit{standalone}, cada uno con
 una responsabilidad claramente definida. El Cuadro~\ref{tab:componentes} los describe.
 
 \begin{table}[H]
@@ -511,6 +555,12 @@ una responsabilidad claramente definida. El Cuadro~\ref{tab:componentes} los des
 \texttt{ComparisonViewComponent} &
   Presenta dos simulaciones y sus parámetros para comparar valores RSRP sobre mapas. \\
 \hline
+\texttt{CalibrationComponent} & Importa observaciones compatibles y consulta resultados de calibración. \\
+\hline
+\texttt{RecommendationComponent} & Configura rejillas y solicita recomendaciones de emplazamiento. \\
+\hline
+\texttt{LinkProfileComponent} & Solicita y presenta un perfil de enlace y su primera zona de Fresnel. \\
+\hline
 \end{tabular}
 \end{table}
 
@@ -542,7 +592,7 @@ El mapa constituye el elemento central de la interfaz y ofrece tres formas de in
 \subsection{Paleta de Colores RSRP}
 \label{subsec:paleta_colores}
 
-La escala de colores utilizada para representar los niveles de RSRP en el \textit{heatmap}
+La escala de colores utilizada para representar los niveles del proxy en el \textit{heatmap}
 emplea una progresión de verde (valores más altos) a rojo (valores más bajos) y umbrales
 elegidos para la visualización en este
 prototipo. 3GPP TS~38.215 define las mediciones físicas de RSRP
@@ -554,23 +604,20 @@ visual implementada.
 
 \begin{table}[H]
 \centering
-\caption{Paleta de colores e intervalos visuales de RSRP.}
+\caption{Paleta de colores e intervalos visuales del proxy de potencia.}
 \label{tab:paleta_rsrp}
 \footnotesize
 \begin{tabularx}{\textwidth}{|c|c|l|X|}
 \hline
-\textbf{Intervalo RSRP} & \textbf{Color} & \textbf{Etiqueta visual} & \textbf{Descripción orientativa} \\
+\textbf{Intervalo del proxy} & \textbf{Color} & \textbf{Etiqueta visual} & \textbf{Descripción} \\
 \hline
-$\geq -80$~dBm     & Verde         & Muy alto      & Extremo superior de la escala visual. \\
+$[-70,-40]$~dBm     & Verde         & Excelente      & Extremo superior de la escala visual. \\
 \hline
-$-90$ a $-80$~dBm   & Amarillo-verde & Alto          & Nivel superior respecto a los intervalos
-                                                     siguientes. \\
+$[-85,-70)$~dBm   & Amarillo & Buena          & Nivel alto relativo en la escala visual. \\
 \hline
-$-100$ a $-90$~dBm  & Naranja       & Intermedio    & Nivel intermedio de la escala visual. \\
+$[-100,-85)$~dBm  & Naranja       & Aceptable    & Nivel intermedio relativo en la escala visual. \\
 \hline
-$-110$ a $-100$~dBm & Rojo          & Bajo          & Nivel inferior de la escala visual. \\
-\hline
-$< -110$~dBm        & Rojo oscuro   & Muy bajo      & Extremo inferior de la escala visual. \\
+$[-140,-100)$~dBm        & Rojo          & Débil      & Extremo inferior de la escala visual. \\
 \hline
 \end{tabularx}
 \end{table}
@@ -612,11 +659,11 @@ ecosistema y disponibilidad de herramientas de desarrollo:
     \textit{signals} simplifican la arquitectura del proyecto y proporcionan reactividad
     eficiente sin dependencias externas de gestión de estado.
 
-  \item \textbf{Leaflet + leaflet.heat} para la visualización cartográfica: Leaflet es la
-    biblioteca de mapas web de código abierto más ligera y extendida, con un tamaño de
-    apenas 42~kB. El \textit{plugin} \lstinline{leaflet.heat} añade capacidad de
-    renderizado de \textit{heatmaps} con un API mínimo, ideal para representar los 3600
-    puntos de cobertura RSRP sin sobrecarga de rendimiento.
+  \item \textbf{Leaflet + leaflet.heat} para la visualización cartográfica: Leaflet
+    proporciona la interacción con el mapa y el \textit{plugin}
+    \lstinline{leaflet.heat} representa los valores del proxy como una capa de calor.
+    No se ha medido el rendimiento con 3600 puntos ni se afirma que la visualización esté
+    libre de sobrecarga.
 \end{itemize}
 
 \subsection{Selección del Modelo de Propagación}

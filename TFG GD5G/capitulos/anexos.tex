@@ -123,12 +123,14 @@ en el Cuadro~\ref{tab:prereqs} del capítulo~\ref{cap:capitulo4}. A modo de
 recordatorio, los componentes mínimos necesarios son:
 
 \begin{itemize}
-\item \textbf{MATLAB R2025b} (probado con Update~4), solo para reproducir los
-  escenarios y referencias MATLAB, con los \textit{toolboxes}
-  \textit{Communications}, \textit{Mapping} y \textit{Antenna}. Sin
-  \textit{Communications Toolbox} el motor cae en COST-231 con advertencia.
+\item \textbf{MATLAB} solo para reproducir los escenarios y referencias MATLAB.
+  La disponibilidad de \textit{Communications}, \textit{Mapping} y
+  \textit{Antenna Toolboxes} debe comprobarse en cada instalación; la ejecución
+  integral de estos escenarios no se ha verificado en este entorno.
 \item \textbf{Java JDK 17} y \textbf{Apache Maven} 3.9 o superior.
-\item \textbf{Node.js} 18 LTS o superior y \textbf{Angular CLI} 21.
+\item \textbf{Node.js} compatible con Angular~21
+  (\texttt{\^{}20.19.0}, \texttt{\^{}22.12.0} o \texttt{>=24.0.0}) y
+  \textbf{Angular CLI} 21.
 \item \textbf{Git} con configuración de cuenta en GitHub.
 \item Conexión a Internet para la primera ejecución de \texttt{npm install} y
   \texttt{mvn} (descargan dependencias).
@@ -189,9 +191,10 @@ El servidor de desarrollo de Angular escucha en el puerto~4200. Al abrir
 al backend y muestra la primera simulación disponible.
 
 \section{Docker Compose}
-Existe una configuración de Docker Compose con raster sintético y persistencia
-aislada. Se comprobó su configuración, pero la construcción y ejecución reales de
-los contenedores y la verificación visual siguen pendientes.
+El repositorio incluye una configuración de Docker Compose que define un raster
+sintético para la demostración y persistencia aislada. No se pudo comprobar su
+sintaxis mediante el CLI ni construir o ejecutar los contenedores en este entorno,
+por lo que el despliegue no se considera validado.
 
 \section{Preparación de cartografía vectorial (opcional)}
 
@@ -253,10 +256,7 @@ public JsonNode getById(String id) throws IOException {
     if (!file.startsWith(dataDir) || !Files.exists(file)) {
         throw new SimulationNotFoundException(id);
     }
-    return cache.computeIfAbsent(id, k -> {
-        try { return mapper.readTree(file.toFile()); }
-        catch (IOException e) { throw new RuntimeException(e); }
-    });
+    return mapper.readTree(file.toFile());
 }
 \end{lstlisting}
 
@@ -291,8 +291,8 @@ puntos filtrados.
 \chapter{Anexo D: Especificación API REST}
 \label{anx:api}
 
-El backend Spring Boot expone una API REST documentada con OpenAPI~3.0 vía
-\texttt{springdoc-openapi-ui} 2.3.0. La documentación interactiva está disponible
+El backend Spring Boot expone una API REST documentada con OpenAPI~3.0 mediante
+\texttt{springdoc-openapi} 2.3.0. La documentación interactiva está disponible
 en tiempo de ejecución en \texttt{http://localhost:8080/swagger-ui.html} y la
 especificación en formato JSON en \texttt{http://localhost:8080/api-docs}.
 
@@ -301,22 +301,26 @@ especificación en formato JSON en \texttt{http://localhost:8080/api-docs}.
 La API ofrece operaciones de consulta, exportación, creación y borrado bajo el
 \textit{path} base \texttt{/api/simulations}:
 
-\begin{table}[h!]
+\begin{table}[!ht]
 \centering
 \caption{Endpoints expuestos por el backend.}
 \label{tab:api_endpoints}
 \small
-\begin{tabular}{|l|l|p{6.5cm}|}
+\begin{tabularx}{\textwidth}{|l|>{\raggedright\arraybackslash}p{5.4cm}|X|}
 \hline
 \textbf{Método} & \textbf{Ruta} & \textbf{Descripción} \\
 \hline
 GET & \texttt{/api/simulations}                & Lista resumida de simulaciones disponibles, opcionalmente paginada con \texttt{?page=0\&size=10}. \\
-GET & \texttt{/api/simulations/\{id\}}         & JSON completo de una simulación, incluyendo todos los \texttt{coveragePoints}. \\
-GET & \texttt{/api/simulations/\{id\}/export}  & Descarga el JSON con \texttt{Content-Disposition: attachment} para almacenamiento offline. \\
+GET & \texttt{/api/simulations/}\allowbreak\texttt{\{id\}} & JSON completo de una simulación, incluyendo todos los \texttt{coveragePoints}. \\
+GET & \texttt{/api/simulations/}\allowbreak\texttt{\{id\}/export} & Descarga el JSON con \texttt{Content-Disposition: attachment} para almacenamiento offline. \\
 POST & \texttt{/api/simulations}              & Valida la petición, calcula una simulación con el motor Java y la persiste. \\
-DELETE & \texttt{/api/simulations/\{id\}}      & Elimina la simulación por UUID; la interfaz solicita confirmación previamente. \\
+DELETE & \texttt{/api/simulations/}\allowbreak\texttt{\{id\}} & Elimina la simulación por UUID; la interfaz solicita confirmación previamente. \\
+GET, POST & \texttt{/api/simulations/}\allowbreak\texttt{\{id\}/calibrations} & Consulta o registra calibraciones asociadas a la simulación. \\
+POST & \texttt{/api/simulations/}\allowbreak\texttt{\{id\}/link-profile} & Calcula el perfil del enlace y la primera zona de Fresnel. \\
+POST & \texttt{/api/recommendations} & Evalúa candidatos discretos mediante el procedimiento de selección voraz. \\
+GET & \texttt{/api/terrain/extent} & Devuelve la extensión y metadatos de lectura del raster configurado. \\
 \hline
-\end{tabular}
+\end{tabularx}
 \end{table}
 
 \section{Códigos de respuesta}
@@ -328,7 +332,7 @@ DELETE & \texttt{/api/simulations/\{id\}}      & Elimina la simulación por UUID
 \item \texttt{409~Conflict}: el identificador de la ruta no coincide con la identidad del JSON.
 \item \texttt{404~Not Found}: UUID no encontrado o fichero inexistente. La
   respuesta de error incluye \texttt{error} y \texttt{detail}.
-\item \texttt{500~Internal Server Error}: errores inesperados de lectura, escritura o borrado.
+\item \texttt{500 Internal Server Error}: errores inesperados de lectura, escritura o borrado.
 \end{itemize}
 
 \section{Esquema de la simulación}
@@ -348,7 +352,8 @@ curl -X GET http://localhost:8080/api/simulations
 \end{lstlisting}
 
 \begin{lstlisting}[language=bash, caption={Obtener una simulación concreta (formato pretty con jq).}]
-curl -s http://localhost:8080/api/simulations/a7ab9bad-3251-424e-915b-8ff3c532de9a \
+curl -s "http://localhost:8080/api/simulations/\
+a7ab9bad-3251-424e-915b-8ff3c532de9a" \
      | jq '.metadata'
 \end{lstlisting}
 
@@ -357,7 +362,8 @@ curl -OJ http://localhost:8080/api/simulations/<UUID>/export
 \end{lstlisting}
 
 \begin{lstlisting}[language=bash, caption={Borrar una simulación tras confirmar la acción en la interfaz.}]
-curl -X DELETE http://localhost:8080/api/simulations/<UUID>
+curl -X DELETE \
+     "http://localhost:8080/api/simulations/<UUID>"
 \end{lstlisting}
 
 \section{Política CORS}
@@ -372,85 +378,14 @@ backend y frontend se sirven desde el mismo \textit{host}.
 
 \chapter{Anexo E: Resultados Adicionales}
 \label{anx:resultados}
-\textit{Escenarios rural montañoso y urbano denso.}
+No se incluyen resultados adicionales en esta versión. Los resultados disponibles,
+junto con sus condiciones y limitaciones, se presentan en el
+Capítulo~\ref{cap:capitulo5}.
 
 \chapter{Anexo F: Diagramas UML}
 \label{anx:uml}
 
-Este anexo recopila los diagramas UML que ilustran la estructura y el
-comportamiento del sistema. Los diagramas están redactados con notación UML~2.5
-y pueden compilarse a partir de las fuentes situadas en la carpeta
-\texttt{TFG GD5G/figs/uml/} mediante la herramienta PlantUML.
-
-\section{Diagrama de componentes}
-\label{sec:uml_componentes}
-
-El diagrama de componentes refleja la separación en tres capas que se describe
-en los capítulos~\ref{cap:capitulo3} y~\ref{cap:capitulo4}: el motor MATLAB que
-genera ficheros JSON, el backend Spring Boot que sirve esos ficheros mediante
-una API REST y el frontend Angular que consume la API y representa la cobertura.
-En la simulación bajo demanda el backend incorpora además el motor Java; MATLAB se
-utiliza por separado para generar y contrastar referencias.
-
-% \begin{figure}[h!]
-% \centering
-% \includegraphics[width=0.9\textwidth]{figs/uml/componentes.pdf}
-% \caption{Diagrama de componentes del Gemelo Digital 5G.}
-% \label{fig:uml_componentes}
-% \end{figure}
-
-\section{Diagrama de despliegue}
-\label{sec:uml_despliegue}
-
-El despliegue contempla tres nodos lógicos: el \textit{host} de simulación
-(estación de trabajo con MATLAB), el servidor de aplicación (JVM ejecutando el
-\textit{fat-jar} de Spring Boot) y el cliente (navegador con la SPA Angular). En
-el escenario táctico previsto los tres nodos pueden coincidir físicamente en un
-único portátil de campo, sin necesidad de red externa.
-
-% \begin{figure}[h!]
-% \centering
-% \includegraphics[width=0.9\textwidth]{figs/uml/despliegue.pdf}
-% \caption{Diagrama de despliegue mínimo (todo en un portátil).}
-% \label{fig:uml_despliegue}
-% \end{figure}
-
-\section{Diagrama de clases del backend}
-\label{sec:uml_clases}
-
-Las clases principales del paquete \texttt{com.tfg.gemelo5g} son:
-\texttt{SimulationController} (REST), \texttt{SimulationService} (lógica de
-negocio y cache), \texttt{SimulationSummaryDto} (DTO de resumen),
-\texttt{GlobalExceptionHandler} (gestión de errores) y
-\texttt{SimulationNotFoundException}. La relación entre ellas es típica del
-patrón \emph{Controller--Service}: el controlador inyecta el servicio y delega
-la lógica de E/S y validación.
-
-\section{Diagrama de secuencia: carga de una simulación}
-\label{sec:uml_secuencia}
-
-La secuencia de mensajes desde que el usuario selecciona una simulación hasta
-que el \textit{heatmap} se renderiza es la siguiente:
-
-\begin{enumerate}
-\item Usuario selecciona simulación en el \texttt{<select>} del \textit{sidebar}.
-\item \texttt{SidebarComponent} llama a
-  \texttt{simulationService.selectSimulation(id)}.
-\item \texttt{SimulationService} (Angular) emite \texttt{HttpClient.get('/api/simulations/\{id\}')}.
-\item \texttt{SimulationController} (Spring) recibe la petición y delega en
-  \texttt{SimulationService.getById(id)}.
-\item \texttt{SimulationService} (Spring) valida el UUID, comprueba el
-  \textit{path traversal}, consulta la cache y devuelve el \texttt{JsonNode}.
-\item Spring serializa la respuesta como JSON con compresión GZIP.
-\item Angular recibe el JSON, lo mapea a \texttt{Simulation} y actualiza el
-  \textit{signal} \texttt{currentSimulation}.
-\item El \texttt{effect()} de \texttt{MapComponent} se dispara, reconstruye el
-  \textit{heatmap} con \texttt{leaflet.heat} y centra el mapa en la antena TX.
-\end{enumerate}
-
-% \begin{figure}[h!]
-% \centering
-% \includegraphics[width=\textwidth]{figs/uml/secuencia_carga.pdf}
-% \caption{Secuencia de carga de una simulación.}
-% \label{fig:uml_secuencia}
-% \end{figure}
+No se incluyen diagramas UML en esta versión y no se conserva una fuente PlantUML
+en la ruta citada en versiones anteriores. La Figura~\ref{fig:arquitectura} del
+Capítulo~\ref{cap:capitulo3} ofrece un esquema de elaboración propia de los flujos
+principales implementados.

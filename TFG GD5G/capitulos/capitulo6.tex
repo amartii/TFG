@@ -2,12 +2,20 @@
 \chapter{Conclusiones y Trabajo Futuro}
 \label{cap:capitulo6}
 
-Este capítulo final sintetiza los logros alcanzados en el desarrollo del gemelo digital para redes 5G tácticas, evalúa el grado de consecución de los objetivos planteados al inicio del trabajo y reflexiona sobre las competencias adquiridas durante el proceso. Asimismo, se identifican las limitaciones del prototipo desarrollado y se proponen líneas de investigación futuras que permitirían evolucionar el sistema hacia una herramienta operacional de mayor madurez tecnológica.
+Este capítulo sintetiza los resultados del prototipo de planificación y visualización
+de cobertura, evalúa los objetivos del trabajo y describe sus limitaciones. El sistema
+no se encuentra sincronizado con una red física ni se presenta como herramienta
+operacional; las posibles evoluciones se plantean como trabajo futuro sujeto a validación.
 
 \section{Conclusiones Generales}
 \label{sec:conclusiones}
 
-El presente Trabajo de Fin de Grado ha desarrollado un prototipo web para planificar y visualizar cobertura de redes 5G tácticas. En la progresión descrita en el Capítulo~\ref{cap:capitulo2}, implementa el nivel descriptivo mediante escenarios MATLAB/Longley--Rice y una capacidad predictiva interactiva inicial: una aplicación Angular puede solicitar simulaciones al backend Java mediante \texttt{POST /api/simulations}. Este segundo motor calcula FSPL más difracción de Deygout sobre un perfil de elevación local; no sustituye ni reproduce Longley--Rice.
+El presente Trabajo de Fin de Grado ha desarrollado un prototipo web para explorar y
+visualizar estimaciones de cobertura en escenarios de redes 5G. Implementa un flujo
+descriptivo basado en escenarios MATLAB/Longley--Rice y una predicción interactiva
+inicial: Angular puede solicitar simulaciones al backend Java mediante
+\texttt{POST /api/simulations}. Este motor calcula FSPL más difracción de Deygout sobre
+un perfil de elevación local; no sustituye ni reproduce Longley--Rice.
 
 La evaluación del Capítulo~\ref{cap:capitulo5} contrasta Java y una referencia MATLAB
 con el mismo algoritmo FSPL+Deygout y supuestos comunes: dos perfiles sintéticos,
@@ -20,7 +28,14 @@ sin el GeoTIFF histórico. No hay mediciones de campo para validar las salidas.
 
 La arquitectura permite consultar escenarios y generar nuevas salidas JSON mediante una API REST, con UUID, parámetros y metadatos de modelo y terreno. La validación del candidato integrado registró en Maven 82 casos: 79 ejecutados y superados y tres omitidos, sin fallos; el frontend superó siete pruebas y compiló correctamente. Una revisión posterior amplió la suite del frontend a nueve pruebas. Los casos omitidos corresponden al SRTM local, la recomendación con raster local y la comparación histórica. El control sintético Java--MATLAB adicional fue satisfactorio. El informe Maven de fase~1, fechado el 21/11/2026, contabilizó 47 pruebas: 46 ejecutadas y una comparación optativa omitida, sin fallos ni errores. El XML JaCoCo de esa fase (\texttt{backend/target/site/jacoco/jacoco.xml}, generado a las 21:22) registró 409 de 453 líneas cubiertas (90,3~\%) y 137 de 192 ramas (71,4~\%) en 26 clases de producción. Estas cifras históricas de cobertura no describen el candidato integrado. Una prueba funcional local en navegador cubrió flujos principales con seis JSON aislados, pero no es una suite de navegador en CI. El lector GeoTIFF corrige \texttt{PixelIsArea}, probado con un raster sintético de $2\times3$ píxeles y una regresión \texttt{PixelIsPoint}; el tile local de $3601\times3601$ es \texttt{PixelIsPoint}, por lo que esa corrección no altera el tile ni las métricas históricas del Cuadro~\ref{tab:comparacion_motores}. El requisito de renderizado de mapas en menos de tres segundos sigue sin una medición documentada.
 
-La simulación Java bajo demanda no requiere MATLAB; la generación y reproducción de los escenarios de referencia Longley--Rice sí depende de MATLAB y de sus recursos y licencias. El recorrido principal se comprobó en navegador con un GeoTIFF y datos sintéticos aislados. Las extensiones descritas en la Sección~\ref{sec:avances_posteriores}, incluida una calibración con datos sintéticos, se probaron localmente en una integración anterior; la evaluación completa de interacciones, la sincronización con el despliegue físico y la calibración con medidas de campo están pendientes. Docker Compose no se construyó ni ejecutó por falta de espacio. No se asigna un coste anual concreto a Xirio Online ni a otras soluciones comerciales, ya que las condiciones dependen de la modalidad y del proveedor.
+La simulación Java bajo demanda no requiere MATLAB; la generación y reproducción de los
+escenarios de referencia Longley--Rice depende de MATLAB y de los recursos y licencias
+disponibles. El recorrido principal y algunas extensiones se comprobaron en una
+integración local con datos sintéticos; no se ha verificado aquí el despliegue Docker.
+La evaluación completa de las interacciones, la sincronización con un despliegue físico
+y la calibración con medidas de campo siguen pendientes. No se asigna un coste anual
+concreto a Xirio Online ni a otras soluciones comerciales, pues depende de la modalidad
+y del proveedor.
 
 \section{Consecución de Objetivos}
 \label{sec:objetivos_conseguidos}
@@ -60,11 +75,24 @@ validen la precisión de las predicciones.
 \section{Competencias Adquiridas}
 \label{sec:competencias}
 
-El desarrollo de este TFG ha permitido la adquisición y consolidación de competencias técnicas transversales de notable relevancia para el perfil profesional de un Ingeniero de Telecomunicaciones. En el ámbito de la \textbf{propagación radioeléctrica y planificación de redes móviles}, se han aplicado conocimientos teóricos sobre modelos de propagación empíricos (Longley-Rice ITM), interpretación de parámetros de calidad de señal (RSRP, RSRQ), y criterios de cobertura según estándares 3GPP. Esta experiencia resulta directamente transferible a tareas de planificación y optimización de redes celulares en entornos profesionales.
+El desarrollo de este TFG ha permitido trabajar competencias técnicas relacionadas
+con la propagación radioeléctrica y el desarrollo de software. En el ámbito de la
+\textbf{propagación radioeléctrica y planificación de redes móviles}, se han revisado
+modelos empíricos como Longley--Rice ITM y la definición de RSRP en 3GPP, distinguiéndola
+del proxy de potencia implementado. El trabajo no acredita experiencia en una campaña
+de medida ni en planificación de redes operativas.
 
-En cuanto al \textbf{desarrollo de software full-stack}, el proyecto ha requerido el dominio de tecnologías modernas tanto en el backend (Java, Spring Boot, Maven, JUnit) como en el frontend (TypeScript, Angular 21, RxJS, gestión de estado con señales). La implementación de una arquitectura REST ha reforzado la comprensión de los principios de diseño de APIs, mientras que la integración de librerías geoespaciales (Leaflet) ha proporcionado experiencia en el tratamiento de datos cartográficos y visualización de información espacial.
+En cuanto al \textbf{desarrollo de software full-stack}, el proyecto ha requerido el uso
+de tecnologías de backend (Java, Spring Boot, Maven, JUnit) y frontend (TypeScript,
+Angular~21, RxJS y señales). La implementación de una API REST ha permitido trabajar
+con principios de diseño de interfaces y la integración de Leaflet con la representación
+de información espacial.
 
-El componente de \textbf{sistemas de información geográfica (GIS)} ha sido central en el proyecto, abarcando desde la descarga y procesamiento de modelos digitales de elevación (SRTM) hasta la generación de mapas de calor mediante interpolación bilineal. Se han adquirido competencias en la manipulación de sistemas de coordenadas geográficas (WGS84) y en la representación visual de datos espaciales sobre capas cartográficas base de OpenStreetMap y servicios similares.
+El componente de \textbf{sistemas de información geográfica (GIS)} incluye la lectura
+de elevación georreferenciada, perfiles de terreno y representación sobre cartografía
+base. La procedencia del GeoTIFF histórico no está acreditada; por ello, el trabajo no
+permite atribuirle de forma verificable una fuente SRTM ni certificar sus metadatos de
+adquisición.
 
 Desde el punto de vista metodológico, el proyecto ha seguido un enfoque de \textbf{gestión ágil}, con iteraciones cortas de desarrollo, definición de requisitos funcionales y no funcionales, y validación continua mediante pruebas automatizadas. Esta metodología ha permitido adaptar el alcance del prototipo a las restricciones temporales propias de un TFG, priorizando la entrega de un sistema funcional de extremo a extremo sobre la implementación de funcionalidades avanzadas.
 
@@ -73,24 +101,45 @@ Finalmente, la elaboración de esta memoria ha fortalecido competencias de \text
 \section{Aplicabilidad Práctica}
 \label{sec:aplicabilidad}
 
-El gemelo digital desarrollado presenta potencial de aplicación en múltiples escenarios operacionales relacionados con redes 5G de despliegue temporal o en entornos con infraestructura limitada. Uno de los casos de uso más evidentes es el \textbf{apoyo a despliegues militares y de emergencias}, donde resulta crítico poder estimar la cobertura radioeléctrica de estaciones base móviles 5G antes de su instalación física. En contextos de gestión de catástrofes naturales (terremotos, incendios forestales, inundaciones) o intervenciones humanitarias en zonas de conflicto, la capacidad de simular rápidamente mapas de cobertura sobre terreno real puede optimizar la ubicación de equipos de telecomunicaciones temporales, maximizando el área servida con recursos limitados.
+El prototipo puede servir como base experimental para estudiar la visualización de
+estimaciones de cobertura en escenarios de despliegue temporal. No se ha validado para
+apoyar decisiones de emergencia, despliegues militares, instalaciones físicas ni
+servicios de telecomunicaciones; antes de considerar esos usos serían necesarios datos
+de terreno con procedencia conocida, una configuración radioeléctrica documentada y
+validación con medidas de campo.
 
-Un segundo ámbito de aplicabilidad es la \textbf{planificación de eventos temporales de gran afluencia}, como festivales de música, eventos deportivos internacionales, o concentraciones políticas, donde operadores móviles necesitan reforzar la capacidad de red mediante células portátiles (COWs, \textit{Cells on Wheels}). El sistema permitiría evaluar distintas configuraciones de antenas temporales, identificando puntos de cobertura insuficiente antes del evento y evitando así problemas de congestión o falta de señal durante su celebración.
+La planificación de eventos temporales o el estudio académico de configuraciones de
+antena podrían explorarse en trabajos futuros, pero el prototipo no modela congestión,
+capacidad de red ni calidad de servicio, y sus estimaciones no identifican por sí solas
+zonas de cobertura insuficiente.
 
-En el contexto de \textbf{planificación de cobertura en zonas rurales o remotas}, el prototipo puede servir como herramienta preliminar para operadores de red con presupuestos limitados que necesiten realizar estudios de viabilidad antes de invertir en costosas campañas de drive-test o herramientas comerciales de planificación. Aunque el modelo Longley-Rice presenta limitaciones en entornos urbanos densos, su precisión en escenarios rurales y suburbanos con línea de vista lo hace apropiado para este caso de uso.
+El uso en estudios preliminares de zonas rurales o remotas requeriría, como mínimo,
+comparar resultados frente a datos trazables y validar el terreno y la configuración
+del enlace. No se ha medido la precisión del prototipo en ningún entorno, por lo que
+no se recomienda como sustituto de campañas de medida ni de herramientas de planificación
+validadas.
 
-Finalmente, desde una perspectiva académica, el sistema constituye una \textbf{herramienta didáctica para la enseñanza de propagación radioeléctrica} en asignaturas de Ingeniería de Telecomunicaciones. Los estudiantes pueden experimentar con distintas configuraciones de antenas (frecuencia, potencia, altura) y observar de forma visual e interactiva cómo varían los mapas de cobertura en función de la orografía del terreno. La naturaleza open-source del código desarrollado facilita su adaptación y extensión en prácticas de laboratorio o proyectos docentes.
+Desde una perspectiva académica, el prototipo podría utilizarse en ejercicios
+exploratorios sobre parámetros de enlace y representación espacial, siempre explicando
+que los valores son estimaciones no validadas y que el repositorio todavía no declara
+una licencia para reutilizar el código.
 
 \section{Limitaciones del Trabajo}
 \label{sec:limitaciones_trabajo}
 
-A pesar de los resultados satisfactorios obtenidos, el prototipo desarrollado presenta una serie de limitaciones inherentes tanto al modelo de propagación empleado como a las decisiones de diseño arquitectónico adoptadas, que deben tenerse en cuenta a la hora de interpretar sus predicciones y delimitar su ámbito de aplicabilidad.
+Los resultados y límites descritos deben interpretarse como evidencia de funcionamiento
+del prototipo en casos concretos, no como validación de sus predicciones. Persisten
+limitaciones del modelo de propagación, de los datos de terreno y de la arquitectura.
 
 \subsection*{Limitaciones del Modelo de Propagación}
 
-El modelo Irregular Terrain Model (ITM) de Longley-Rice, aunque ampliamente validado en entornos rurales y suburbanos, presenta \textbf{carencias significativas en escenarios urbanos densos}, donde los efectos de difracción múltiple sobre edificios, reflexiones en fachadas, y canalización de señal por calles (\textit{street canyon effect}) dominan el comportamiento de la propagación. El modelo no considera obstáculos tridimensionales como edificios, lo que provoca predicciones optimistas en entornos urbanos donde la línea de vista se encuentra bloqueada por construcciones.
+Los escenarios MATLAB históricos emplean el modelo Irregular Terrain Model (ITM) de
+Longley--Rice. La evaluación realizada no valida su precisión en los entornos estudiados;
+el prototipo tampoco incorpora geometría tridimensional de edificios, reflexiones en
+fachadas ni canalización por calles.
 
-Asimismo, el sistema no aborda la \textbf{propagación en interiores de edificios}, un aspecto crítico en redes 5G dado que más del 70\% del tráfico de datos se genera en espacios cerrados. Las pérdidas por penetración en muros y ventanas, altamente dependientes del tipo de construcción y materiales empleados, no están modeladas en la implementación actual.
+Asimismo, el sistema no aborda la \textbf{propagación en interiores de edificios} ni
+modela pérdidas de penetración en muros y ventanas.
 
 La fase~1 se limitó a una antena con patrón omnidireccional ideal. Los ensayos locales
 posteriores incorporan un patrón direccional opcional aproximado, con el alcance descrito
@@ -128,7 +177,10 @@ Las limitaciones identificadas en la sección anterior abren múltiples vías de
 
 \subsection*{Mejoras del Modelo de Propagación}
 
-La incorporación de técnicas de \textbf{ray-tracing determinista} mediante herramientas como Wireless InSite permitiría estudiar los fenómenos de reflexión, difracción y scattering en entornos urbanos densos. Esta mejora requeriría integrar bases de datos tridimensionales de edificios, disponibles en fuentes como OpenStreetMap o catastros municipales, y supondría un incremento significativo en los tiempos de cómputo que podría mitigarse mediante aceleración por GPU.
+La evaluación de técnicas de \textbf{ray-tracing determinista} podría estudiarse en
+trabajo futuro para representar reflexiones y difracción en entornos urbanos. Requeriría
+geometría tridimensional con licencia y procedencia documentadas y una comparación
+experimental; su viabilidad y coste computacional no se han evaluado en este proyecto.
 
 La extensión del sistema para simular \textbf{múltiples frecuencias simultáneas} (bandas 700~MHz, 3.5~GHz, 26~GHz) permitiría comparar el comportamiento de distintas asignaciones espectrales 5G FR1 y FR2, especialmente relevante en planificación de cobertura para operadores con licencias multi-banda. Asimismo, la implementación de modelos específicos para \textbf{propagación en interiores} (ITU-R P.1238, COST 231 Multi-Wall) habilitaría estudios de cobertura en edificios singulares como hospitales, estaciones de transporte o centros comerciales.
 
@@ -175,7 +227,10 @@ La interoperabilidad con \textbf{sistemas GIS profesionales} como QGIS mediante 
 
 \subsection*{Mejoras de Usabilidad}
 
-Desde el punto de vista de la experiencia de usuario, la conversión de la aplicación web en una \textbf{Progressive Web App (PWA)} con capacidad de funcionamiento offline permitiría su uso en escenarios tácticos con conectividad limitada, donde los mapas de cobertura y datos topográficos podrían precargarse y consultarse sin acceso a Internet.
+Como línea futura, podría evaluarse una \textbf{Progressive Web App (PWA)} para
+funcionamiento sin conexión. La aplicación actual depende de cartografía base servida
+por proveedores externos y no se ha verificado un modo offline; cualquier paquete local
+de mapas requeriría también resolver su procedencia y licencia.
 
 El desarrollo de una \textbf{aplicación móvil nativa} para Android/iOS habilitaría el uso del sistema directamente en campo durante campañas de medida, permitiendo comparar en tiempo real las predicciones del gemelo digital con mediciones de drive-test capturadas mediante el GPS y el módem 5G del smartphone.
 
@@ -184,13 +239,27 @@ Finalmente, la implementación de funcionalidades de \textbf{colaboración multi
 \section{Impacto y Difusión}
 \label{sec:impacto}
 
-Con el objetivo de maximizar el impacto del trabajo realizado y facilitar su reutilización tanto en contextos académicos como profesionales, se propone la \textbf{publicación del código fuente completo} del prototipo en un repositorio público de GitHub bajo licencia open-source (MIT o Apache 2.0). Esta estrategia de difusión permitiría a otros investigadores y desarrolladores estudiar la implementación, adaptarla a sus necesidades específicas, y contribuir mejoras mediante el modelo de desarrollo colaborativo típico del software libre.
+El repositorio del proyecto es público, pero no contiene un fichero de licencia de
+código; la visibilidad pública no concede por sí misma permiso de reutilización. El
+autor ha indicado su intención de publicar el código bajo una licencia open source,
+pero la elección concreta sigue pendiente. Hasta que se resuelva y se incorpore la
+licencia correspondiente, esta memoria no atribuye una licencia al código ni afirma
+que su reutilización esté autorizada. Se recomienda que el autor elija expresamente
+una licencia adecuada y la incorpore al repositorio antes de anunciar la reutilización
+del código.
 
 Adicionalmente, se considera la posibilidad de sintetizar los resultados más relevantes del proyecto en un \textbf{artículo científico} orientado a conferencias internacionales del ámbito de las telecomunicaciones y redes móviles, tales como IEEE VTC (Vehicular Technology Conference) o IEEE WCNC (Wireless Communications and Networking Conference). La publicación en este tipo de foros contribuiría a la visibilidad del trabajo y establecería conexiones con grupos de investigación que desarrollan líneas afines en digital twins para 5G.
 
-Desde una perspectiva de transferencia tecnológica, el prototipo podría presentarse ante empresas del sector de las telecomunicaciones y la defensa mediante jornadas de innovación o convocatorias de colaboración universidad-empresa. Compañías especializadas en soluciones de comunicaciones tácticas o consultoras de planificación de redes móviles podrían estar interesadas en evaluar el sistema como base para el desarrollo de productos comerciales.
+La transferencia tecnológica es una posibilidad hipotética y no se ha evaluado la
+madurez del prototipo para uso comercial u operativo. Cualquier evaluación por terceros
+requeriría validar el modelo, la procedencia de los datos, la licencia del código y las
+condiciones de uso de las dependencias.
 
-En el ámbito interno de la URJC, se propone la \textbf{integración del sistema como herramienta docente} en asignaturas del Grado en Ingeniería de Sistemas de Telecomunicación relacionadas con propagación radioeléctrica, comunicaciones móviles, o planificación de redes. La interfaz visual intuitiva y la capacidad de experimentar con distintas configuraciones de antenas lo hacen especialmente apropiado para prácticas de laboratorio donde los estudiantes puedan consolidar conocimientos teóricos mediante simulación interactiva.
+En el ámbito interno de la URJC, el prototipo podría emplearse como demostrador
+exploratorio en asignaturas relacionadas con propagación radioeléctrica, siempre que
+se expliquen sus supuestos y que los resultados no representan medidas ni garantías
+de cobertura. Su reutilización docente del código queda condicionada a resolver la
+licencia pendiente.
 
 \section{Reflexión Personal}
 \label{sec:reflexion}

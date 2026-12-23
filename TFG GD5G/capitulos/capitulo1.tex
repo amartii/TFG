@@ -3,12 +3,6 @@
 \label{cap:capitulo1}
 \setcounter{page}{1}
 
-\paragraph{Estado preliminar de esta revisión.}
-Esta revisión conserva la estructura de la memoria v5 e incorpora los avances
-locales descritos en la Sección~\ref{sec:avances_posteriores}. El alcance principal
-es una antena y la evaluación de su cobertura; la integración final del frontend
-y el backend reorganizados requiere nuevas comprobaciones. El PDF v5 permanece intacto.
-
 \section{Contexto y Motivación}
 \label{sec:contexto}
 
@@ -85,14 +79,21 @@ El conjunto de \textbf{tecnologías seleccionadas} para el desarrollo del protot
 
 La combinación de estas tecnologías permite desarrollar un prototipo modular, escalable y con potencial de extensión hacia funcionalidades avanzadas en trabajos futuros.
 
+\subsection{Uso puntual de herramientas de LLM}
+
+Se han utilizado herramientas basadas en modelos de lenguaje para tareas puntuales
+de revisión de erratas y redacción, apoyo al desarrollo del código y revisión de
+coherencia de esta memoria. El autor ha revisado el contenido incorporado y asume
+la responsabilidad del trabajo y de sus resultados.
+
 \section{Estructura del Documento}
 \label{sec:estructura}
 
-El presente documento se organiza en seis capítulos principales y un conjunto de anexos técnicos que documentan aspectos complementarios del desarrollo. La estructura es la siguiente:
+El presente documento se organiza en seis capítulos principales y anexos técnicos que documentan aspectos complementarios del desarrollo. La estructura es la siguiente:
 
 El \textbf{Capítulo~\ref{cap:capitulo2}} presenta el \textbf{Estado del Arte}, donde se revisa el contexto tecnológico de las redes 5G New Radio, el concepto de gemelo digital aplicado a telecomunicaciones, los modelos de propagación radioeléctrica existentes (con especial énfasis en el modelo de Longley-Rice), las fuentes de datos topográficos disponibles (SRTM, ASTER GDEM), y un análisis comparativo de herramientas comerciales y de código abierto para la planificación de cobertura.
 
-El \textbf{Capítulo~\ref{cap:capitulo3}} describe el \textbf{Análisis y Diseño del Sistema}, detallando los requisitos funcionales y no funcionales del prototipo, la arquitectura general del sistema (modelo cliente-servidor de tres capas: MATLAB, Spring Boot, Angular), el diseño de los interfaces de comunicación (esquema JSON, API REST), y los diagramas de componentes y de secuencia que ilustran el flujo de interacción entre módulos.
+El \textbf{Capítulo~\ref{cap:capitulo3}} describe el \textbf{Análisis y Diseño del Sistema}, detallando los requisitos funcionales y no funcionales del prototipo, la arquitectura de la aplicación Angular y la API Spring Boot, el flujo de referencia MATLAB y los ficheros JSON, así como las interfaces de comunicación.
 
 El \textbf{Capítulo~\ref{cap:capitulo4}} aborda la \textbf{Implementación del Prototipo}, presentando los detalles técnicos de cada componente: la implementación del motor de simulación MATLAB (integración del modelo de Longley-Rice con datos SRTM, generación de matrices de cobertura), el desarrollo del backend Spring Boot (controladores REST, servicios de negocio, repositorios, documentación OpenAPI), y el desarrollo del frontend Angular (componentes de interfaz, servicios HTTP, integración de Leaflet para visualización de heatmaps).
 
@@ -100,4 +101,4 @@ El \textbf{Capítulo~\ref{cap:capitulo5}} expone las \textbf{Pruebas y Validaci�
 
 El \textbf{Capítulo~\ref{cap:capitulo6}} concluye el trabajo con las \textbf{Conclusiones y Líneas Futuras}, sintetizando los resultados obtenidos, evaluando el grado de cumplimiento de los objetivos específicos, identificando las limitaciones del prototipo actual y proponiendo extensiones futuras, tales como la incorporación de modelos de propagación 3D más avanzados, la integración de datos de cobertura real mediante campañas de medida, o la extensión del prototipo hacia bandas milimétricas 5G FR2.
 
-Los \textbf{anexos} incluyen documentación complementaria como manuales de instalación y configuración del entorno de desarrollo, diagramas de clases completos, especificaciones detalladas de la API REST, y ejemplos de archivos JSON de entrada y salida.
+Los \textbf{anexos} incluyen manuales de uso e instalación, fragmentos de código y la especificación de la API REST. No se incluyen diagramas UML sin fuentes verificables.
