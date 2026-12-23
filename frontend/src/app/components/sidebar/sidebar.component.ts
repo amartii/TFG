@@ -216,7 +216,7 @@ import { SimulationConfigComponent } from '../simulation-config/simulation-confi
         </div>
         <div class="footer-credits">
           <span>TFG · Álvaro Martínez Téllez</span>
-          <span class="text-muted">URJC · 2025/2026</span>
+          <span class="text-muted">URJC · 2026/2027</span>
         </div>
       </div>
     </aside>
