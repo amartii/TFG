@@ -17,6 +17,19 @@ resultados de ambos motores comparten el propósito de visualizar un proxy de po
 etiquetado como RSRP, pero no son intercambiables ni utilizan necesariamente el mismo
 modelo o terreno.
 
+La Figura~\ref{fig:motores_matlab_java} contrasta las dos rutas: MATLAB genera los
+escenarios de referencia con Longley--Rice cuando está disponible el toolbox y los
+exporta a JSON; las peticiones nuevas de la web se calculan con FSPL+Deygout en Java,
+leyendo el GeoTIFF configurado y sin depender de MATLAB. La procedencia del raster
+histórico sigue sin confirmarse y la comparación entre modelos no es validación de campo.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figs/motores_matlab_java.pdf}
+\caption{Motores MATLAB de referencia y Java bajo demanda, sus terrenos y salidas. Fuente: elaboración propia a partir de la implementación del repositorio.}
+\label{fig:motores_matlab_java}
+\end{figure}
+
 Decidimos dividir el script en nueve bloques ejecutables de forma independiente porque
 durante el desarrollo fue clave poder validar cada paso por separado antes de encadenarlos.
 El Cuadro~\ref{tab:bloques_matlab} los resume.
@@ -455,6 +468,17 @@ transiciones están cubiertas por pruebas automatizadas y por la verificación f
 local en navegador descrita en el Capítulo~\ref{cap:capitulo5}; no se dispone de una suite
 de navegador integrada en CI.
 
+La Figura~\ref{fig:backend_structure} concreta los controladores y servicios presentes
+en el repositorio y muestra que la persistencia se realiza mediante ficheros JSON y la
+elevación se obtiene de un GeoTIFF local, no de una base de datos.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figs/backend_structure.pdf}
+\caption{Estructura funcional del backend Spring Boot y sus fuentes de datos. Fuente: elaboración propia a partir del código del repositorio.}
+\label{fig:backend_structure}
+\end{figure}
+
 \subsection{Servicio de simulaciones}
 \label{sec:backend_service}
 
@@ -821,6 +845,18 @@ método \texttt{ngOnInit} invoca \texttt{SimulationService.loadSimulations()} pa
 cargar el listado inicial desde el backend. Si la petición falla, se muestra un
 \textit{banner} de error con botón de reintento que vuelve a llamar al mismo método.
 
+La Figura~\ref{fig:frontend_structure} resume la composición standalone real y las
+responsabilidades de vista y servicios: el mapa individual y la comparación A/B
+comparten estado reactivo, mientras que los controles de calibración, recomendación y
+perfil de enlace completan las herramientas de planificación disponibles.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figs/frontend_structure.pdf}
+\caption{Estructura de componentes y servicios Angular del frontend. Fuente: elaboración propia a partir del código del repositorio.}
+\label{fig:frontend_structure}
+\end{figure}
+
 \subsection{Servicio de simulaciones}
 \label{sec:frontend_service}
 
@@ -1033,11 +1069,43 @@ el nivel RSRP con un indicador visual de barras (1 a 4 segmentos según el inter
 visual del prototipo), las coordenadas geográficas y los intervalos visuales
 propios del prototipo. Los valores son simulados, no mediciones.
 
-\begin{figure}[H]
+La Figura~\ref{fig:captura_mapa_urjc_historico} muestra el mapa de calor del escenario
+histórico \texttt{URJC\_Fuenlabrada\_Suburbano}, leído desde el JSON disponible en el
+repositorio. No es una simulación Java recalculada ni una medición. La
+Figura~\ref{fig:captura_configuracion_ubicacion} muestra el formulario en modo de selección
+de ubicación: sus parámetros están preparados en la interfaz, pero no se envió una
+petición nueva, ya que el GeoTIFF requerido no está disponible en este checkout.
+Finalmente, la Figura~\ref{fig:captura_comparacion_historica} compara los escenarios
+históricos de Fuenlabrada y Madrid. Al no solaparse espacialmente, el valor mostrado es
+la diferencia entre medias globales, no una comparación punto a punto.
+
+\begin{figure}[htbp]
 \centering
-\includegraphics[width=\textwidth]{figs/captura_demo_sintetica.png}
-\caption{Interfaz del prototipo durante una ejecución local con datos sintéticos ilustrativos. Mapa base: \textcopyright{} OpenStreetMap contributors. La captura no representa mediciones ni valida la cobertura.}
-\label{fig:captura_demo_sintetica}
+\includegraphics[width=\textwidth,height=0.43\textheight,keepaspectratio]{figs/captura_mapa_urjc_historico.png}
+\caption{Mapa de calor del escenario histórico URJC Fuenlabrada cargado desde JSON; no representa una nueva simulación ni mediciones. Fuente: elaboración propia; mapa base \textcopyright{} OpenStreetMap contributors.}
+\label{fig:captura_mapa_urjc_historico}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth,height=0.43\textheight,keepaspectratio]{figs/captura_configuracion_ubicacion.png}
+\caption{Formulario de parámetros en modo de selección de la ubicación de la antena, antes de enviar una petición. Fuente: elaboración propia; mapa base \textcopyright{} OpenStreetMap contributors.}
+\label{fig:captura_configuracion_ubicacion}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\node[anchor=south west,inner sep=0pt] (comparison) at (0,0) {%
+  \includegraphics[width=\textwidth,height=0.43\textheight,keepaspectratio]{figs/captura_comparacion_historica.png}%
+};
+\begin{scope}[x={(comparison.south east)},y={(comparison.north west)}]
+  \draw[red!80!black,line width=1pt,rounded corners=2pt] (0.56,0.67) rectangle (0.67,0.78);
+  \draw[red!80!black,line width=1pt,rounded corners=2pt] (0.52,0.57) rectangle (0.70,0.63);
+\end{scope}
+\end{tikzpicture}
+\caption{Comparación de escenarios históricos URJC Fuenlabrada y Madrid; los recuadros rojos señalan la diferencia entre medias globales y el aviso de ausencia de solapamiento espacial. No se comparan puntos emparejados. Fuente: elaboración propia; mapa base \textcopyright{} OpenStreetMap contributors.}
+\label{fig:captura_comparacion_historica}
 \end{figure}
 
 \subsection{Gestión del estado con \textit{signals}}
@@ -1097,6 +1165,19 @@ El sistema mantiene dos caminos de cálculo que convergen en la visualización:
 
 Los dos motores comparten el formato de salida general, pero sus metadatos identifican
 modelo y terreno; los resultados no se deben mezclar como si procedieran de un mismo motor.
+
+La Figura~\ref{fig:flujo_simulacion_local} detalla la petición bajo demanda y el
+arranque local separado: Angular envía los parámetros a Spring Boot, Java lee el
+GeoTIFF configurado, calcula y persiste el JSON, y el frontend actualiza el mapa.
+La salida es un proxy de potencia con límites visuales del prototipo, no SS-RSRP
+físico.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figs/flujo_simulacion_local.pdf}
+\caption{Flujo de simulación bajo demanda y despliegue local separado. Fuente: elaboración propia a partir de la implementación del repositorio.}
+\label{fig:flujo_simulacion_local}
+\end{figure}
 
 \subsection{Formato de intercambio JSON}
 \label{sec:integracion_json}

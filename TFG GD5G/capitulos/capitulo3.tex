@@ -152,31 +152,16 @@ El prototipo combina dos flujos de cálculo y consulta:
     representa los puntos RSRP sobre cartografía Leaflet.
 \end{enumerate}
 
-La Figura~\ref{fig:arquitectura} representa los flujos actuales. MATLAB genera
-escenarios fuera de la aplicación; el backend sirve esos ficheros y puede
-calcular una predicción Java bajo demanda.
+La Figura~\ref{fig:arquitectura} representa la arquitectura que se ejecuta en local:
+MATLAB exporta escenarios a ficheros JSON, y el backend los consulta o persiste nuevos
+resultados. Angular y Spring Boot se arrancan por separado; la interfaz se comunica con la
+API mediante HTTP/JSON. Una petición nueva invoca internamente el motor Java y la lectura
+del GeoTIFF local.
 
 \begin{figure}[htbp]
 \centering
-\begin{tikzpicture}[
-  block/.style={draw, rounded corners, align=center, text width=2.7cm,
-    minimum height=1.15cm, inner sep=4pt},
-  flow/.style={->, thick},
-  both/.style={<->, thick}
-]
-  \node[block] (matlab) at (0,1.3) {MATLAB\\Longley--Rice\\escenarios de referencia};
-  \node[block] (store) at (3.8,1.3) {Ficheros JSON\\referencias y resultados};
-  \node[block] (api) at (7.6,1.3) {Backend Spring Boot\\API REST};
-  \node[block] (web) at (11.4,1.3) {Frontend Angular\\Leaflet};
-  \node[block] (engine) at (7.6,-1.2) {Motor Java\\FSPL + Deygout};
-  \node[block] (terrain) at (11.4,-1.2) {GeoTIFF local\\elevación};
-  \draw[flow] (matlab) -- node[above,font=\scriptsize]{exportación} (store);
-  \draw[both] (store) -- node[above,font=\scriptsize,align=center]{lectura y\\persistencia} (api);
-  \draw[both] (api) -- node[above,font=\scriptsize]{HTTP/JSON} (web);
-  \draw[flow] (api) -- node[right,font=\scriptsize,align=left]{petición de\\simulación} (engine);
-  \draw[both] (engine) -- node[above,font=\scriptsize,align=center]{perfiles de\\terreno} (terrain);
-\end{tikzpicture}
-\caption{Arquitectura de los flujos de referencia y de predicción bajo demanda. Fuente: elaboración propia a partir de la implementación del repositorio.}
+\includegraphics[width=\textwidth]{figs/arquitectura_herramienta.pdf}
+\caption{Arquitectura local de los flujos MATLAB, API Spring Boot, motor Java y frontend Angular. Fuente: elaboración propia a partir de la implementación del repositorio.}
 \label{fig:arquitectura}
 \end{figure}
 
@@ -208,6 +193,18 @@ La transición virtual al operador ya se materializa en predicciones bajo demand
 para apoyar la planificación. La transición desde el sistema físico al virtual mediante
 medidas reales y su validación siguen pendientes. No existe actuación automática sobre
 los equipos físicos, por lo que tampoco se atribuye al prototipo un nivel prescriptivo.
+
+La Figura~\ref{fig:propuesta_gemelo_5g} separa el prototipo web actual de la burbuja 5G
+táctica tomada como referencia física. Los enlaces discontinuos marcan explícitamente que
+la telemetría, la sincronización con el despliegue y la actuación física no están
+implementadas.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figs/propuesta_gemelo_5g.pdf}
+\caption{Propuesta de gemelo digital 5G: el prototipo de cobertura no está sincronizado con la burbuja física ni recibe medidas de campo en tiempo real. Fuente: elaboración propia.}
+\label{fig:propuesta_gemelo_5g}
+\end{figure}
 
 \subsection{Capa de Simulación: Motor MATLAB}
 \label{subsec:arq_matlab}

@@ -7,6 +7,10 @@ Este anexo describe cómo utilizar la aplicación web del gemelo digital una vez
 desplegada en local (véase Anexo~\ref{anx:manual_instalacion} para la instalación).
 Se asume que el backend está escuchando en \texttt{http://localhost:8080} y el
 frontend en \texttt{http://localhost:4200}.
+El despliegue documentado ejecuta ambos procesos por separado, sin Docker. Esta guía
+distingue la consulta de escenarios JSON históricos de una simulación Java nueva:
+esta última requiere el GeoTIFF configurado, que no está disponible en el checkout
+usado para estas capturas.
 
 \section{Pantalla principal}
 \label{sec:manual_pantalla}
@@ -24,6 +28,10 @@ en el directorio configurado del backend. La pantalla se compone de tres áreas:
   \textit{heatmap} de cobertura sobre la cartografía elegida.
 \end{enumerate}
 
+La Figura~\ref{fig:captura_mapa_urjc_historico} muestra esta vista con el escenario
+histórico URJC Fuenlabrada seleccionado. Sus puntos proceden del JSON existente; la
+imagen no representa una medición ni el resultado de una petición nueva.
+
 \section{Selección de la simulación activa}
 \label{sec:manual_simulacion}
 
@@ -33,20 +41,33 @@ con todos los escenarios disponibles. Al elegir uno, el frontend llama al
 cobertura y reconstruye el \textit{heatmap}. El mapa se centra automáticamente
 en la antena transmisora (TX) del nuevo escenario.
 
-\section{Creación y apoyos de planificación}
+\section{Creación de una simulación}
+\label{sec:manual_creacion}
 
-Para estudiar un emplazamiento se coloca una antena en el mapa y se introducen
-frecuencia, potencia, alturas, área y espaciado. La interfaz solicita el cálculo
-al backend Java y presenta la simulación guardada. El resultado representa un
-proxy de potencia, no una medición de SS-RSRP.
+Para preparar una petición, pulse ``Colocar o mover antena en el mapa'', seleccione
+la ubicación y complete nombre, frecuencia, potencia, alturas, tamaño del área y
+espaciado. La Figura~\ref{fig:captura_configuracion_ubicacion} muestra el formulario
+antes de enviar la petición. Al pulsar ``Simular'', Angular envía
+\texttt{POST /api/simulations}; Spring Boot valida los parámetros y necesita leer el
+GeoTIFF configurado para calcular FSPL+Deygout. Si el raster no existe o no cubre el
+área, la simulación no puede completarse. En el entorno de estas capturas falta ese
+fichero, por lo que no se muestra una respuesta exitosa ni se afirma que se haya
+generado una simulación Java. Cuando la petición sí puede ejecutarse, la salida es un
+proxy de potencia, no una medición ni SS-RSRP físico.
 
-Como apoyo, las observaciones compatibles se pueden importar para ajustar un
-desplazamiento y evaluar sus residuos sobre un conjunto de reserva. La recomendación
-evalúa candidatos de un área y propone hasta el número de emplazamientos solicitado
-mediante selección voraz;
-no garantiza un óptimo global. El patrón direccional, la pérdida manual de
-\textit{clutter} y el perfil con Fresnel complementan la exploración. La integración
-completa de las interacciones entre estos controles debe verificarse.
+\section{Calibración, recomendación y perfil de enlace}
+\label{sec:manual_apoyos}
+
+El repositorio contiene lógica de calibración ensayada con datos sintéticos, una
+operación de recomendación de emplazamientos y un endpoint de perfil de enlace con
+Fresnel. Estas capacidades no se presentan aquí como un flujo de trabajo comprobado
+con datos de campo: no se dispone de un conjunto de observaciones para una calibración
+reproducible ni del GeoTIFF necesario para demostrar recomendaciones o perfiles en
+esta instalación. Los controles visibles no acreditan por sí mismos que la operación
+haya concluido correctamente.
+
+% TODO-CAPTURA: añadir vistas de calibración/recomendación solo tras repetir los flujos con datos sintéticos identificados y verificar sus respuestas.
+% TODO-CAPTURA: añadir el perfil de enlace/Fresnel solo tras obtener una respuesta correcta del backend con el terreno configurado.
 
 \section{Filtro RSRP}
 \label{sec:manual_rsrp}
@@ -59,6 +80,25 @@ la viabilidad de un servicio. El
 contador situado bajo el \textit{slider} indica cuántos puntos pasan el filtro
 de un total y permite explorar el mapa con distintos cortes de RSRP.
 
+La Figura~\ref{fig:captura_filtro_umbral} documenta un umbral de $-100$~dBm y el
+contador de puntos que lo superan en el escenario histórico seleccionado. El contador
+describe el filtrado visual de ese JSON, no la calidad de servicio.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\node[anchor=south west,inner sep=0pt] (filter) at (0,0) {%
+  \includegraphics[width=\textwidth,height=0.43\textheight,keepaspectratio]{figs/captura_filtro_umbral.png}%
+};
+\begin{scope}[x={(filter.south east)},y={(filter.north west)}]
+  \draw[red!80!black,line width=1pt,rounded corners=2pt] (0.11,0.57) rectangle (0.18,0.62);
+  \draw[red!80!black,line width=1pt,rounded corners=2pt] (0.02,0.50) rectangle (0.17,0.55);
+\end{scope}
+\end{tikzpicture}
+\caption{Filtro visual del escenario histórico URJC Fuenlabrada: los recuadros rojos señalan el umbral de $-100$~dBm y el contador de puntos visibles. Fuente: elaboración propia; mapa base \textcopyright{} OpenStreetMap contributors. Los recuadros son marcas explicativas, no controles de la aplicación.}
+\label{fig:captura_filtro_umbral}
+\end{figure}
+
 \section{Inspección puntual}
 \label{sec:manual_inspeccion}
 
@@ -68,6 +108,24 @@ al lugar pulsado. Si la distancia es inferior a aproximadamente 300~m, el
 escala visual de barras (1 a 4 segmentos según el intervalo visual del prototipo),
 las coordenadas geográficas con seis decimales y los intervalos visuales propios
 del prototipo.
+
+La Figura~\ref{fig:captura_inspeccion_punto} muestra el valor estimado que aparece
+al seleccionar un punto del escenario. La propia interfaz lo identifica como valor
+simulado, no como medición.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\node[anchor=south west,inner sep=0pt] (point) at (0,0) {%
+  \includegraphics[width=\textwidth,height=0.43\textheight,keepaspectratio]{figs/captura_inspeccion_punto.png}%
+};
+\begin{scope}[x={(point.south east)},y={(point.north west)}]
+  \draw[red!80!black,line width=1pt,rounded corners=2pt] (0.58,0.48) rectangle (0.66,0.54);
+\end{scope}
+\end{tikzpicture}
+\caption{Inspección de un punto del escenario histórico: el recuadro rojo señala el valor de $-79{,}6$~dBm que la interfaz identifica como simulado. Fuente: elaboración propia; mapa base \textcopyright{} OpenStreetMap contributors. El recuadro es una marca explicativa, no un control de la aplicación.}
+\label{fig:captura_inspeccion_punto}
+\end{figure}
 
 \section{Comparación de simulaciones}
 \label{sec:manual_comparacion}
@@ -80,9 +138,8 @@ desplegable que aparece bajo el botón.
 
 El \textit{dashboard} central muestra:
 \begin{itemize}
-\item Diferencia media $\overline{\Delta} = \operatorname{media}(\text{RSRP}_A-\text{RSRP}_B)$ sobre los puntos emparejados.
-\item Cuando los dos escenarios solapan espacialmente, un desglose de zonas
-  donde A es mejor, B es mejor o son similares ($|\Delta| \leq 2$~dB).
+\item Si hay puntos coincidentes, diferencia media sobre los pares y desglose de
+  zonas donde A es mejor, B es mejor o son similares ($|\Delta| \leq 2$~dB).
 \item Distribución comparada de los puntos por intervalos visuales de RSRP.
 \item Tabla de parámetros confrontados (frecuencia, potencia, altura, modelo).
 \end{itemize}
@@ -95,6 +152,8 @@ El emparejamiento espacial usa coordenadas redondeadas a cuatro decimales. Si ha
 coincidentes, la diferencia media y el recuento de zonas se calculan sobre esos pares. Si
 no hay solapamiento, la interfaz muestra únicamente la diferencia entre las medias globales
 de A y B; no presenta recuentos de zonas como si fueran comparaciones punto a punto.
+La Figura~\ref{fig:captura_comparacion_historica} muestra la comparación URJC--Madrid
+disponible: al no solaparse sus áreas, solo presenta estadísticas agregadas.
 
 \section{Selector de cartografía}
 \label{sec:manual_cartografia}
@@ -112,6 +171,21 @@ RSRP elegidos por el prototipo, descritos en el Cuadro~\ref{tab:rsrp_umbrales}
 (capítulo~\ref{cap:capitulo4}). Sus etiquetas no son categorías universales de
 calidad ni predicen por sí solas la disponibilidad de un servicio. El icono de
 antena marca la posición exacta del transmisor.
+
+\section{Exportación del escenario}
+\label{sec:manual_exportacion}
+
+Para descargar el JSON de una simulación histórica, utilice el UUID seleccionado
+en la ruta \texttt{/api/simulations/\{uuid\}/export}. Por ejemplo:
+
+\begin{lstlisting}[language=bash, caption={Exportación de un escenario como fichero JSON.}]
+SIM_ID=a7ab9bad-3251-424e-915b-8ff3c532de9a
+curl -OJ "http://localhost:8080/api/simulations/${SIM_ID}/export"
+\end{lstlisting}
+
+El endpoint respondió con HTTP~200 y \texttt{Content-Disposition} de descarga para
+ese escenario en la ejecución local. El Anexo~\ref{anx:api} documenta el resto de la
+API. La exportación entrega los datos guardados; no recalcula la simulación.
 
 \chapter{Anexo B: Manual de Instalación}
 \label{anx:manual_instalacion}
@@ -183,18 +257,12 @@ En una segunda terminal:
 \begin{lstlisting}[language=bash, caption={Arranque del frontend.}]
 cd frontend
 npm install     # solo la primera vez
-npm start
+npm start -- --host localhost
 \end{lstlisting}
 
 El servidor de desarrollo de Angular escucha en el puerto~4200. Al abrir
 \texttt{http://localhost:4200} en el navegador se carga la aplicación, que llama
-al backend y muestra la primera simulación disponible.
-
-\section{Docker Compose}
-El repositorio incluye una configuración de Docker Compose que define un raster
-sintético para la demostración y persistencia aislada. No se pudo comprobar su
-sintaxis mediante el CLI ni construir o ejecutar los contenedores en este entorno,
-por lo que el despliegue no se considera validado.
+al backend en \texttt{http://localhost:8080} y muestra la primera simulación disponible.
 
 \section{Preparación de cartografía vectorial (opcional)}
 
