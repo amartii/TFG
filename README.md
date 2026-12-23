@@ -3,7 +3,7 @@
 **Autor:** Álvaro Martínez Téllez  
 **Tutor:** Miguel Ángel Ortuño Pérez  
 **Grado:** Ingeniería en Sistemas de Telecomunicaciones — URJC  
-**Curso académico:** 2025-2026
+**Curso académico:** 2026-2027
 
 ---
 
@@ -26,9 +26,14 @@ El repositorio se organiza, de forma general, en las siguientes áreas:
 - `versiones memoria/`: versiones exportadas de la memoria.
 - `compose.yaml`: configuración de la demo con Docker Compose.
 
-La memoria v5 incluida en `versiones memoria/` se ha compilado a partir de las
-fuentes de `TFG GD5G/` de esta revisión. Describe las capacidades actuales y sus
-limitaciones; no acredita validación con medidas de campo.
+`versiones memoria/memoria_v5.pdf` es una copia histórica preservada y no se ha
+reconstruido a partir de estas fuentes. La versión candidata de las fuentes actuales
+es `versiones memoria/memoria.v2026.12.23-rc1.pdf`; no acredita validación con
+medidas de campo.
+
+El repositorio no incluye actualmente un fichero de licencia para el código. Su
+carácter público no concede por sí solo derechos de reutilización. La licencia
+CC BY-SA 4.0 indicada en la memoria se aplica únicamente al documento, no al software.
 
 ## Estado del repositorio
 
@@ -46,6 +51,11 @@ Actualmente el repositorio contiene material en distintas fases de desarrollo y 
 
 ### Demo local con Docker Compose
 
+La configuración está incluida como ruta de demostración, pero no se ha podido
+validar en el equipo de esta revisión porque Docker/Compose no están instalados.
+Los comandos y el comportamiento descritos a continuación deben considerarse
+pendientes de comprobación local.
+
 Con Docker Engine y Compose, desde la raíz:
 
 ```powershell
@@ -57,7 +67,7 @@ y Swagger en http://localhost:8080/swagger-ui.html. Los puertos se publican
 solo en localhost. La primera compilación descarga imágenes y dependencias;
 no descarga cartografía ni terreno.
 
-La demo genera durante la compilación un GeoTIFF **sintético** pequeño, con
+La configuración de la demo genera durante la compilación un GeoTIFF **sintético** pequeño, con
 relieve artificial alrededor de Fuenlabrada. Las simulaciones creadas en ella
 registran esa procedencia: son ilustrativas y no datos SRTM ni resultados
 validados. Solo pueden calcularse dentro de la extensión sintética mostrada.
