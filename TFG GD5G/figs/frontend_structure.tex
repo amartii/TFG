@@ -1,0 +1,75 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\begin{document}
+\begin{tikzpicture}[
+  block/.style={
+    draw=blue!60!black,
+    rounded corners=2pt,
+    fill=blue!5,
+    text width=3cm,
+    minimum height=1.15cm,
+    align=center,
+    inner sep=4pt,
+    font=\sffamily\footnotesize
+  },
+  service/.style={
+    draw=black!75,
+    rounded corners=2pt,
+    fill=gray!7,
+    text width=4.2cm,
+    minimum height=1.4cm,
+    align=center,
+    inner sep=5pt,
+    font=\sffamily\small
+  },
+  flow/.style={-{Latex[length=2mm]}, thick, draw=black!75}
+]
+  \node[block, text width=4.2cm, font=\sffamily\small] (app) {%
+    \textbf{\texttt{AppComponent}}\\
+    composición standalone\\
+    \texttt{HeaderComponent}
+  };
+
+  \node[block, below left=10mm and 12mm of app] (sidebar) {%
+    \texttt{Sidebar}\\\texttt{Component}\\
+    \texttt{SimulationConfig}\\\texttt{Component}\\
+    \texttt{CoverageLegend}\\\texttt{Component}\\
+    \texttt{StatsPanel}\\\texttt{Component}
+  };
+  \node[block, right=5mm of sidebar] (map) {%
+    \texttt{MapComponent}\\
+    \texttt{InfoPanel}\\\texttt{Component}\\
+    Leaflet + \texttt{leaflet.heat}
+  };
+  \node[block, right=5mm of map] (compare) {%
+    \texttt{ComparisonView}\\\texttt{Component}\\
+    mapas y heatmaps A/B
+  };
+  \node[block, right=5mm of compare] (tools) {%
+    \texttt{Calibration}\\\texttt{Component}\\
+    \texttt{Recommendation}\\\texttt{Component}\\
+    \texttt{LinkProfile}\\\texttt{Component}
+  };
+
+  \node[service, text width=13.7cm] (services)
+      at ([yshift=-25mm]app.south |- map.south) {%
+    \texttt{SimulationService}\\
+    \texttt{ComparisonService}\\
+    \texttt{RecommendationService}\\
+    \texttt{MapTileService}\\
+    \texttt{ThemeService} \quad estado reactivo con signals
+  };
+
+  \draw[flow] (app) -- (sidebar.north);
+  \draw[flow] (app) -- (map.north);
+  \draw[flow] (app) -- (compare.north);
+  \draw[flow] (app) -- (tools.north);
+  \draw[flow] (sidebar.south) -- (services.north -| sidebar.south);
+  \draw[flow] (map.south) -- (services.north -| map.south);
+  \draw[flow] (compare.south) -- (services.north -| compare.south);
+  \draw[flow] (tools.south) -- (services.north -| tools.south);
+\end{tikzpicture}
+\end{document}

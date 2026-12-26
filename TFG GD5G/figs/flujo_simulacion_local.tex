@@ -1,0 +1,81 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\begin{document}
+\begin{tikzpicture}[
+  deploy/.style={
+    draw=black!75,
+    rounded corners=2pt,
+    fill=gray!8,
+    text width=5.1cm,
+    minimum height=9mm,
+    align=center,
+    inner sep=4pt,
+    font=\sffamily\small
+  },
+  process/.style={
+    draw=blue!60!black,
+    rounded corners=2pt,
+    fill=blue!5,
+    text width=5.1cm,
+    minimum height=12mm,
+    align=center,
+    inner sep=4pt,
+    font=\sffamily\footnotesize
+  },
+  data/.style={
+    draw=black!65,
+    rounded corners=2pt,
+    fill=gray!5,
+    text width=3.7cm,
+    minimum height=10mm,
+    align=center,
+    inner sep=4pt,
+    font=\sffamily\footnotesize
+  },
+  flow/.style={-{Latex[length=2mm]}, thick, draw=black!75},
+  response/.style={-{Latex[length=2mm]}, thick, draw=blue!60!black}
+]
+  \node[deploy] (front) {Frontend Angular\\\texttt{http://localhost:4200}};
+  \node[deploy, right=14mm of front] (back) {Backend Spring Boot\\\texttt{http://localhost:8080}};
+
+  \node[process, below=7mm of front] (form) {%
+    \texttt{SimulationConfigComponent}\\
+    Colocar antena y ajustar parámetros
+  };
+  \node[process, below=7mm of back] (api) {%
+    \texttt{POST /api/simulations}\\
+    \texttt{SimulationController}: valida JSON
+  };
+  \node[process, below=6mm of api] (engine) {%
+    \texttt{SimulationCreationService} + \texttt{PropagationEngine}\\
+    FSPL + difracción Deygout sobre el perfil de elevación
+  };
+  \node[data, right=8mm of engine] (terrain) {GeoTIFF local\\\texttt{terrain.srtm-path}};
+  \node[process, below=6mm of engine] (proxy) {%
+    Proxy de potencia\\
+    Límite $[-140,-40]$~dBm\\
+    Rejilla: solo puntos con valor $\geq -130$~dBm
+  };
+  \node[data, below=6mm of proxy] (json) {%
+    JSON con UUID\\persistido en \texttt{simulations.data-dir}
+  };
+  \node[process, below=27mm of form] (map) {%
+    \texttt{apiToSimulation()} + signals\\
+    Leaflet: intensidad normalizada $[0,1]$\\
+    Dibuja el mapa de calor
+  };
+
+  \draw[flow] (form.east) -- node[above,font=\sffamily\scriptsize,align=center]
+    {HTTP/JSON\\POST} (api.west);
+  \draw[flow] (api) -- (engine);
+  \draw[flow] (terrain.west) -- node[above,font=\sffamily\scriptsize]
+    {lectura local} (engine.east);
+  \draw[flow] (engine) -- (proxy);
+  \draw[flow] (proxy) -- (json);
+  \draw[response] (json.west) -| node[pos=0.25,left,font=\sffamily\scriptsize,align=right]
+    {respuesta JSON\\HTTP local} (map.east);
+\end{tikzpicture}
+\end{document}

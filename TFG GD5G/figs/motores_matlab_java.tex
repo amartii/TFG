@@ -1,0 +1,56 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\begin{document}
+\begin{tikzpicture}[
+  matlab/.style={
+    draw=black!75,
+    rounded corners=2pt,
+    fill=gray!7,
+    text width=3.0cm,
+    minimum height=1.45cm,
+    align=center,
+    inner sep=4pt,
+    font=\sffamily\small
+  },
+  java/.style={
+    draw=blue!65!black,
+    rounded corners=2pt,
+    fill=blue!5,
+    text width=3.0cm,
+    minimum height=1.45cm,
+    align=center,
+    inner sep=4pt,
+    font=\sffamily\small
+  },
+  flow/.style={-{Latex[length=2mm]}, thick, draw=black!75},
+  compare/.style={{Latex[length=2mm]}-{Latex[length=2mm]}, thick, dashed, draw=black!65}
+]
+  \node[matlab] (m1) {MATLAB\\motor de referencia};
+  \node[matlab, right=12mm of m1] (m2) {Longley--Rice ITM\\con Communications Toolbox};
+  \node[matlab, right=12mm of m2] (m3) {Terreno local si está disponible; plano si falta. JSON: \texttt{SRTM\_90m\_global}; origen no confirmado};
+  \node[matlab, right=12mm of m3] (m4) {Escenarios de referencia\\JSON en \texttt{matlab/output/}};
+
+  \node[java, below=19mm of m1] (j1) {Angular\\\texttt{POST /api/simulations}};
+  \node[java, right=12mm of j1] (j2) {API Spring Boot\\Java~17};
+  \node[java, right=12mm of j2] (j3) {FSPL + Deygout\\lee GeoTIFF local};
+  \node[java, right=12mm of j3] (j4) {Nueva predicción\\JSON persistido por el backend};
+
+  \draw[flow] (m1) -- node[above=15mm,font=\scriptsize,fill=white,inner sep=1pt] {ejecuta} (m2);
+  \draw[flow] (m2) -- node[above=15mm,font=\scriptsize,fill=white,inner sep=1pt] {calcula con terreno} (m3);
+  \draw[flow] (m3) -- node[above=15mm,font=\scriptsize,fill=white,inner sep=1pt] {exporta JSON} (m4);
+
+  \draw[flow] (j1) -- node[above=15mm,font=\scriptsize,fill=white,inner sep=1pt] {HTTP/JSON} (j2);
+  \draw[flow] (j2) -- node[above=15mm,font=\scriptsize,fill=white,inner sep=1pt] {invoca motor Java} (j3);
+  \draw[flow] (j3) -- node[above=15mm,font=\scriptsize,fill=white,inner sep=1pt] {calcula y guarda} (j4);
+
+  \node[draw=black!65,rounded corners=2pt,fill=white,text width=10.4cm,
+    align=center,font=\sffamily\scriptsize,below=13mm of j2]
+    (caveat) {Ambos flujos producen un proxy de potencia etiquetado RSRP, no SS-RSRP físico.
+    El contraste histórico entre motores no aísla sus diferencias; el control con algoritmo
+    común se limita a perfiles sintéticos. Ninguno sustituye la validación de campo.};
+
+\end{tikzpicture}
+\end{document}

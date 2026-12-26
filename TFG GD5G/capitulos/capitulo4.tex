@@ -8,17 +8,34 @@
 \subsection{Visión general del motor de simulación}
 \label{sec:matlab_vision}
 
-La simulación radioeléctrica dispone de dos motores con funciones diferentes. El script
-MATLAB \texttt{simulacion\_cobertura\_5g.m}, junto con
-\texttt{exportar\_json.m}, genera los escenarios de referencia con Longley--Rice o con
-el \textit{fallback} disponible en MATLAB. Para las nuevas peticiones web, el backend
+La simulación radioeléctrica dispone de dos motores con funciones diferentes. En MATLAB,
+el script \texttt{simulacion\_cobertura\_5g.m} calcula un escenario individual y
+\texttt{generar\_escenarios.m} produce los tres escenarios de referencia (URJC, Sierra de
+Guadarrama y Madrid centro); ambos usan Longley--Rice cuando está disponible y exportan
+los resultados con \texttt{exportar\_json.m}. Esta sección describe el primero, porque los
+dos comparten la misma secuencia de pasos. Para las nuevas peticiones web, el backend
 Spring Boot ejecuta un motor Java FSPL+Deygout y guarda también la salida en JSON. Los
-resultados de ambos motores comparten el propósito de visualizar RSRP, pero no son
-intercambiables ni utilizan necesariamente el mismo modelo o terreno.
+resultados de ambos motores comparten el propósito de visualizar un proxy de potencia
+etiquetado como RSRP, pero no son intercambiables ni utilizan necesariamente el mismo
+modelo o terreno.
 
-Decidimos dividir el script en nueve bloques ejecutables de forma independiente porque
-durante el desarrollo fue clave poder validar cada paso por separado antes de encadenarlos.
-El Cuadro~\ref{tab:bloques_matlab} los resume.
+La Figura~\ref{fig:motores_matlab_java} contrasta las dos rutas: MATLAB genera los
+escenarios de referencia con Longley--Rice cuando está disponible el toolbox y los
+exporta a JSON; las peticiones nuevas de la web se calculan con FSPL+Deygout en Java,
+leyendo el GeoTIFF configurado y sin depender de MATLAB. La procedencia del raster
+histórico sigue sin confirmarse y la comparación entre modelos no es validación de campo.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figs/motores_matlab_java.pdf}
+\caption{Motores MATLAB de referencia y Java bajo demanda, sus terrenos y salidas. Fuente: elaboración propia a partir de la implementación del repositorio.}
+\label{fig:motores_matlab_java}
+\end{figure}
+
+El script se divide en bloques que pueden ejecutarse por separado, lo que permitió
+comprobar cada paso antes de encadenarlo con el siguiente. La Tabla~\ref{tab:bloques_matlab}
+resume los bloques con código; un último bloque~9 solo recoge, como comentarios, tareas
+pendientes.
 
 \begin{table}[H]
 \centering
@@ -34,16 +51,16 @@ El Cuadro~\ref{tab:bloques_matlab} los resume.
 2 & Cuadrícula de receptores    & Genera el \textit{meshgrid} de puntos de muestreo \\
 3 & Elevación SRTM              & Carga e interpola el MDT en la cuadrícula \\
 4 & Modelo de propagación       & Calcula $P_{rx}$ en cada punto (LR-ITM o COST-231) \\
-5 & Cálculo del RSRP            & Convierte $P_{rx}$ a RSRP según 3GPP TS 38.215 \\
+5 & Proxy de potencia           & Normaliza $P_{rx}$ con supuestos del prototipo; no calcula SS-RSRP según 3GPP \\
 6 & Visualización               & Genera \textit{heatmaps} y estadísticas de cobertura \\
 7 & Exportación a JSON          & Serializa los resultados para el backend \\
-8 & Prueba de referencia FSPL  & Comprueba casos teóricos bajo hipótesis de espacio libre \\
+8 & Referencia FSPL            & Calcula la FSPL y el proxy a 1~km como referencia teórica \\
 \hline
 \end{tabularx}
 \end{table}
 
 El flujo es lineal: parámetros $\rightarrow$ cuadrícula $\rightarrow$ elevación
-$\rightarrow$ $P_{rx}$ $\rightarrow$ RSRP $\rightarrow$ JSON. El fichero de salida, nombrado
+$\rightarrow$ $P_{rx}$ $\rightarrow$ proxy etiquetado RSRP $\rightarrow$ JSON. El fichero de salida, nombrado
 con un UUID v4, es el único artefacto que cruza la frontera hacia el resto del sistema.
 
 \subsection{Parámetros del sistema radiante (Bloque 1)}
@@ -51,9 +68,8 @@ con un UUID v4, es el único artefacto que cruza la frontera hacia el resto del 
 
 Todos los parámetros configurables están agrupados al inicio del script para que sea fácil
 lanzar distintos escenarios sin buscar constantes dispersas por el código. El escenario de
-referencia modela un \textit{gNodeB} típico de la banda FR1 n78 (3,4--3,8~GHz), que es
-la banda de despliegue masivo de 5G en Europa, emplazado en el edificio de Rectorado del
-campus URJC de Fuenlabrada. Los valores del Cuadro~\ref{tab:params_antena} son los parámetros adoptados para este
+referencia modela un \textit{gNodeB} en la banda FR1 n78 (3,3--3,8~GHz), la banda
+principal de los despliegues 5G en Europa, situado en el campus URJC de Fuenlabrada. Los valores de la Tabla~\ref{tab:params_antena} son los parámetros adoptados para este
 escenario de referencia; no se presentan como una instalación desplegada y medida.
 
 \begin{table}[H]
@@ -82,50 +98,60 @@ Con estos valores, la EIRP queda en:
 \begin{equation}
 \text{EIRP} = P_{tx} + G_{tx} - L_{cable} = 40 + 15 - 2 = 53~\text{dBm}
 \label{eq:eirp}
+\listaecuacion{EIRP del escenario de referencia}
 \end{equation}
 
-En el escenario MATLAB de referencia, el área tiene 3~km de lado y se generan
-$60 \times 60 = 3600$ puntos. Al incluir ambos extremos, el paso efectivo es
-$3000/(60-1)\approx 50{,}85$~m. El generador actual persiste ese valor efectivo en el JSON;
-los ficheros históricos ya existentes no se regeneraron. Esta configuración es una
-elección de muestreo; no se atribuye un tiempo de ejecución sin una medición reproducible.
+En \texttt{simulacion\_cobertura\_5g.m}, el área tiene 3~km de lado y se pide un
+espaciado máximo de 50~m. El script calcula $\lceil 3000/50\rceil=60$ intervalos por eje
+y, al incluir ambos extremos, genera $61\times61=3721$ puntos con un paso efectivo de
+50~m. Los tres escenarios históricos proceden, en cambio, de
+\texttt{generar\_escenarios.m}, que fija directamente el número de puntos por eje: 60 en
+URJC (3~km), 80 en Sierra (5~km) y 50 en Madrid (2~km). La versión actual de ese
+generador guarda el paso efectivo $\text{área}/(n_\text{puntos}-1)$, por ejemplo
+$3000/59\approx50{,}85$~m en URJC; los JSON históricos son anteriores a esa corrección y
+registran 50~m. No se atribuye un tiempo de ejecución a estas configuraciones porque no se
+ha medido de forma reproducible.
 
-\begin{lstlisting}[language=MATLAB, caption={Parámetros de configuración de la simulación (Bloque 1).}, label={cod:bloque1}]
+\begin{lstlisting}[language=MATLAB, caption={Parámetros de configuración de la simulación (Bloque 1, fragmento).}, label={cod:bloque1}]
 fc_Hz       = 3.5e9;        % Frecuencia central [Hz] - banda n78
-Ptx_dBm     = 40;           % Potencia de transmisión [dBm] = 10 W
+Ptx_dBm     = 40;           % Potencia de transmision [dBm] = 10 W
 Ptx_W       = 10^((Ptx_dBm - 30) / 10);
 Gtx_dBi     = 15;           % Ganancia antena Tx [dBi]
 Grx_dBi     = 0;            % Ganancia antena Rx [dBi]
 hTx_m       = 30;           % Altura antena Tx [m]
 hRx_m       = 1.5;          % Altura antena Rx [m]
-L_cable_dB  = 2;            % Pérdidas de cable [dB]
+L_cable_dB  = 2;            % Perdidas de cable [dB]
 EIRP_dBm    = Ptx_dBm + Gtx_dBi - L_cable_dB;
 
 lat0 = 40.2897;   lon0 = -3.8244;   % Campus URJC Fuenlabrada
-areaKm        = 3;       % Lado del área cuadrada [km]
-nPuntos       = 60;      % Muestras por eje, incluidos ambos extremos
-gridSpacing_m = areaKm * 1000 / (nPuntos - 1);  % paso efectivo: aprox. 50.85 m
+areaKm        = 3;                   % Lado del area cuadrada [km]
+gridSpacingRequested_m = 50;         % Espaciado maximo solicitado [m]
+nIntervalos   = ceil(areaKm * 1000 / gridSpacingRequested_m - 1e-9);
+nPuntos       = nIntervalos + 1;     % Ambos extremos incluidos
+gridSpacing_m = areaKm * 1000 / nIntervalos;  % Espaciado efectivo [m]
 \end{lstlisting}
 
 \subsection{Generación de la cuadrícula de receptores (Bloque 2)}
 \label{sec:matlab_grid}
 
-Para situar los 3600 receptores sobre el mapa hay que convertir el área en kilómetros a
-incrementos en grados geográficos. Usamos la aproximación lineal estándar para latitudes
+Para situar los puntos de muestreo sobre el mapa hay que convertir el área en kilómetros a
+incrementos en grados geográficos. Se usa la aproximación lineal habitual para latitudes
 medias:
 
 \begin{equation}
 \Delta\phi = \frac{a/2}{111}~\text{grados}, \qquad
 \Delta\lambda = \frac{a/2}{111 \cdot \cos\phi_0}~\text{grados}
 \label{eq:deltas}
+\listaecuacion{Conversión del área a incrementos de latitud y longitud}
 \end{equation}
 
 donde $a = 3$~km. La conversión es una aproximación local adecuada para delimitar el área de este escenario;
 no sustituye una proyección cartográfica ni se le atribuye una cota de error medida.
 
-Con \texttt{linspace} construimos los vectores de coordenadas y con \texttt{meshgrid}
-la cuadrícula 2D. Después aplanamos las matrices \texttt{LATS} y \texttt{LONS} a vectores
-columna de 3600 elementos, que entran directamente en los bloques de elevación y propagación.
+Con \texttt{linspace} se construyen los vectores de coordenadas y con \texttt{meshgrid}
+la cuadrícula 2D. Después, las matrices \texttt{LATS} y \texttt{LONS} se aplanan en vectores
+columna de $n_\text{puntos}^2$ elementos (3721 con la configuración del script), que entran
+en los bloques de elevación y propagación.
 
 \begin{lstlisting}[language=MATLAB, caption={Generación de la cuadrícula de receptores (Bloque 2).}, label={cod:bloque2}]
 deltaLat_deg = (areaKm / 2) / 111;
@@ -135,7 +161,7 @@ lats_vec = linspace(lat0 - deltaLat_deg, lat0 + deltaLat_deg, nPuntos);
 lons_vec = linspace(lon0 - deltaLon_deg, lon0 + deltaLon_deg, nPuntos);
 
 [LONS, LATS] = meshgrid(lons_vec, lats_vec);
-lats_flat = LATS(:);   % Vectorizar: 3600 x 1
+lats_flat = LATS(:);   % Vectorizar: nPuntos^2 x 1
 lons_flat = LONS(:);
 \end{lstlisting}
 
@@ -149,12 +175,12 @@ almacenadas. El backend Java lee \texttt{matlab/data/srtm\_fuenlabrada.tif}; sus
 GeoTIFF indican WGS~84, una escala angular de un segundo de arco
 ($0{,}00027778^\circ$ por píxel) y un raster de $3601\times3601$ muestras. Esta resolución
 nominal equivale aproximadamente a 31~m en latitud y varía en longitud. El nombre del
-fichero sugiere SRTM, pero
-no se conserva una ficha de descarga, proveedor comprobable ni suma de verificación para
-establecer su procedencia documental. Las pruebas confirman que el fichero se puede leer,
-que su extensión se expone y que se rechazan coordenadas exteriores.
+fichero sugiere SRTM, pero no se conserva una ficha de descarga ni un proveedor
+comprobable que establezcan su procedencia; solo se ha registrado su suma SHA-256 en
+\texttt{matlab/COMPARACION\_JAVA\_MATLAB.md}. Las pruebas confirman que el fichero se puede
+leer, que su extensión se expone y que se rechazan coordenadas exteriores.
 
-Para interpolar la elevación en cada punto de la cuadrícula usamos \texttt{readgeoraster}
+Para interpolar la elevación en cada punto de la cuadrícula se usan \texttt{readgeoraster}
 y \texttt{geointerp} del \textit{Mapping Toolbox}:
 
 \begin{lstlisting}[language=MATLAB, caption={Carga e interpolación del MDT SRTM (Bloque 3).}, label={cod:srtm}]
@@ -164,33 +190,34 @@ elev_data(elev_data < -100) = 0;          % Eliminar valores sin dato
 elev_grid = geointerp(elev_data, R, lats_flat, lons_flat, 'linear');
 \end{lstlisting}
 
-Si el fichero no está disponible, el script avisa con un \textit{warning} y sustituye
-\texttt{elev\_grid} por ceros, asumiendo terreno plano. Esto resultó muy útil en las
-primeras fases del desarrollo, cuando todavía no habíamos descargado el tile. La variable
-\texttt{tiene\_srtm} registra cuál de los dos caminos se tomó y queda reflejada en el campo
+Si el fichero no está disponible, el script emite un aviso y sustituye
+\texttt{elev\_grid} por ceros, es decir, supone terreno plano. Este camino permite
+ejecutar el script sin la tesela. La variable \texttt{tiene\_srtm} registra cuál de los dos
+caminos se tomó y, junto con el modelo elegido, determina el campo
 \texttt{"terrain\_data"} del JSON de salida.
 
 \subsection{Modelo de propagación radioeléctrica (Bloque 4)}
 \label{sec:matlab_propagacion}
 
-Este es el bloque central: calcula $P_{rx}$ en los 3600 puntos aplicando un modelo de
-propagación semiempírico. Al arrancar, el script comprueba qué \textit{toolboxes} están
-instalados y selecciona el mejor disponible automáticamente.
+Este bloque calcula $P_{rx}$ en todos los puntos de la cuadrícula. Al arrancar, el script
+comprueba si está instalado el \textit{Communications Toolbox} y elige el modelo en
+consecuencia.
 
 \subsubsection{Modelo Longley-Rice (ITM)}
 \label{sec:matlab_lr}
 
-Elegimos el \textit{Irregular Terrain Model} (ITM) o modelo Longley-Rice
-\cite{longley1968transmission} como motor de referencia de los escenarios MATLAB por su
-incorporación del perfil del terreno en el cálculo de pérdidas. A diferencia
-de los modelos puramente empíricos, evalúa la difracción sobre las irregularidades del
-terreno (parametrizada por $\Delta h$), la reflexión en el suelo y la curvatura de la
-Tierra para cada enlace TX-RX individual. Para redes desplegables en entornos con orografía
-variable, ignorar eso sería un error de bulto.
+El \textit{Irregular Terrain Model} (ITM), o modelo Longley-Rice
+\cite{longley1968transmission}, es el motor de referencia de los escenarios MATLAB porque
+incorpora el perfil del terreno en el cálculo de pérdidas. A diferencia de los modelos
+puramente empíricos, evalúa cada enlace TX-RX según su geometría: visibilidad directa,
+difracción sobre obstáculos y dispersión troposférica, teniendo en cuenta la curvatura
+terrestre y la irregularidad del terreno ($\Delta h$). En redes desplegables en zonas con
+orografía variable, ignorar el relieve introduciría errores importantes.
 
-El modelo, desarrollado por A.~G.~Longley e Y.~T.~Rice en 1968 en el ITS de la NTIA, lleva
-décadas siendo la referencia en planificación de redes de radiodifusión y telecomunicaciones
-militares. En MATLAB está disponible desde R2019b a través del \textit{Communications Toolbox}:
+El modelo fue desarrollado por A.~G.~Longley y P.~L.~Rice en el Institute for
+Telecommunication Sciences (ITS), hoy integrado en la NTIA, y se ha usado durante décadas
+en planificación de radiodifusión y comunicaciones. En MATLAB está disponible a través del
+\textit{Communications Toolbox}:
 
 \begin{lstlisting}[language=MATLAB, caption={Cálculo con Longley-Rice ITM (Bloque 4).}, label={cod:lr}]
 tx = txsite('Name', 'gNodeB_URJC', ...
@@ -207,9 +234,11 @@ rx_sites = rxsite('Latitude',      lats_flat, ...
 Prx_dBm = sigstrength(rx_sites, tx, pm);
 \end{lstlisting}
 
-\texttt{sigstrength} devuelve $P_{rx}$ en dBm para cada receptor. El script intenta
-configurar un terreno local mediante las interfaces de \texttt{rfprop.TerrainModel} o
-\texttt{siteviewer}; si fallan, utiliza el terreno global de MATLAB y registra
+\texttt{sigstrength} devuelve $P_{rx}$ en dBm para cada receptor. Esta rama solo pasa
+$P_{tx}$ al transmisor, sin sumar la ganancia de antena ni restar las pérdidas de cable,
+por lo que \texttt{sigstrength} usa la antena predeterminada de \texttt{txsite}. Si hay
+tesela local, el script intenta cargarla mediante \texttt{rfprop.TerrainModel} o
+\texttt{siteviewer}; si falla, utiliza el terreno global de MATLAB y registra
 \texttt{SRTM\_90m\_global}. Los tres JSON de referencia disponibles declaran esta última
 fuente. En consecuencia, no se atribuye a esas simulaciones el uso efectivo del GeoTIFF
 local ni una mejora de precisión derivada de una resolución de 30~m.
@@ -218,16 +247,16 @@ local ni una mejora de precisión derivada de una resolución de 30~m.
 \label{sec:matlab_cost231}
 
 Cuando el \textit{Communications Toolbox} no está instalado, el script recurre a COST-231
-Hata extendido~\cite{cost231finalreport1999}. Este modelo solo necesita funciones
-matemáticas básicas de MATLAB. La fórmula de
-pérdidas para entorno urbano medio ($C_m = 3$~dB) es:
+Hata extendido~\cite{cost231finalreport1999}, que solo necesita funciones matemáticas
+básicas. El script aplica la corrección de centros metropolitanos ($C_m = 3$~dB):
 
 \begin{equation}
 \begin{split}
-L_{50}~[\text{dB}] ={}& 46{,}3 + 33{,}9 \log_{10}f_c - 13{,}82 \log_{10}h_{Tx} \\
-                      &- a(h_{Rx}) + (44{,}9 - 6{,}55 \log_{10}h_{Tx})\log_{10}d + C_m
+L_{50}~[\text{dB}] ={}& 46{,}3 + 33{,}9 \log_{10}f_c - 13{,}82 \log_{10}h_{Tx,ef} \\
+                      &- a(h_{Rx}) + (44{,}9 - 6{,}55 \log_{10}h_{Tx,ef})\log_{10}d + C_m
 \end{split}
 \label{eq:cost231}
+\listaecuacion{Pérdidas COST-231 Hata aplicadas en el modelo de respaldo}
 \end{equation}
 
 con $f_c$ en MHz, $d$ en km y $a(h_{Rx})$ el factor de corrección de la antena receptora:
@@ -235,36 +264,33 @@ con $f_c$ en MHz, $d$ en km y $a(h_{Rx})$ el factor de corrección de la antena 
 \begin{equation}
 a(h_{Rx}) = (1{,}1 \log_{10}f_c - 0{,}7)\,h_{Rx} - (1{,}56 \log_{10}f_c - 0{,}8)
 \label{eq:a_hrx}
+\listaecuacion{Corrección por altura de la antena receptora en COST-231 Hata}
 \end{equation}
 
-De ahí, $P_{rx} = \text{EIRP} + G_{rx} - L_{50}$.
+La altura efectiva del transmisor incorpora el relieve cuando hay tesela:
+$h_{Tx,ef}=\max(h_{Tx}+z_{Tx}-z_{Rx},\,5)$~m, donde $z$ es la elevación del terreno. De ahí,
+$P_{rx} = \text{EIRP} + G_{rx} - L_{50}$.
 
-El problema es que COST-231 Hata fue desarrollado para frecuencias de hasta 2000~MHz.
-Su aplicación a 3,5~GHz queda fuera de ese rango, por lo que el resultado de ese
-\textit{fallback} no se presenta como predicción cuantitativamente validada.
+COST-231 Hata se definió para frecuencias de 1500 a 2000~MHz. Su aplicación a 3,5~GHz
+queda fuera de ese rango, por lo que el resultado de ese \textit{fallback} no se presenta
+como una predicción cuantitativamente validada.
 
 \subsubsection{FSPL como referencia teórica}
 \label{sec:matlab_fspl}
 
-Sea cual sea el modelo activo, también calculamos FSPL (\textit{Free Space Path Loss})
-como referencia teórica de propagación en espacio libre:
+Sea cual sea el modelo activo, el script calcula también la FSPL de la
+Ecuación~\eqref{eq:fspl_cap2}, con la distancia en metros y la frecuencia en hercios. La
+diferencia respecto al modelo activo refleja las hipótesis adicionales de este último y no
+aísla por sí sola el efecto del terreno. El bloque~4 muestra por consola el rango de ambas
+predicciones, y el bloque~8 calcula el valor de referencia a 1~km.
 
-\begin{equation}
-\text{FSPL}~[\text{dB}] = 20\log_{10}d + 20\log_{10}f_c + 20\log_{10}\!\left(\frac{4\pi}{c}\right)
-\label{eq:fspl}
-\end{equation}
-
-donde $d$ está en metros y $f_c$ en Hz. La diferencia respecto al modelo activo refleja
-las hipótesis adicionales de este último y no aísla por sí sola el efecto del terreno.
-Esta comparación se calcula en el bloque 8.
-
-\subsection{Cálculo del RSRP (Bloque 5)}
+\subsection{Cálculo del proxy de potencia (Bloque 5)}
 \label{sec:matlab_rsrp}
 
 $P_{rx}$ representa la potencia total integrada sobre todo el ancho de banda del canal.
 Para SS-RSRP, 3GPP TS~38.215 define la media lineal de las contribuciones de potencia de
 los \textit{Resource Elements} que transportan el \textit{Secondary Synchronization Signal}
-dentro del ancho de banda de medida \cite{3gpp_ts38215_2022}. El cálculo de este prototipo
+dentro del ancho de banda de medida~\cite{3gpp_ts38215_2022}. El cálculo de este prototipo
 no reproduce una medición de terminal: estima RSRP a partir de $P_{rx}$ suponiendo una
 distribución uniforme de potencia entre los RE considerados, mediante la normalización
 siguiente:
@@ -272,131 +298,100 @@ siguiente:
 \begin{equation}
 \text{RSRP}~[\text{dBm}] = P_{rx}~[\text{dBm}] - 10\log_{10}(N_{RB} \cdot 12)
 \label{eq:rsrp}
+\listaecuacion{Estimación de RSRP a partir de la potencia recibida}
 \end{equation}
 
-donde el factor 12 es el número de subportadoras por \textit{Resource Block}. El generador
-MATLAB conserva factores de normalización heredados: usa 66 para frecuencias de al menos
-3~GHz y 52 por debajo. Como los escenarios no especifican ancho de banda ni SCS, estos
-factores no se interpretan como recursos asignados ni como una configuración normalizada
-de 100~MHz/30~kHz. Para el factor 66, la corrección es:
+donde el factor 12 es el número de subportadoras por \textit{Resource Block}. El script
+principal fija $N_{RB}=66$ sin condicionarlo a la frecuencia; el generador de escenarios
+\texttt{generar\_escenarios.m} conserva un factor heredado de 66 para frecuencias de al
+menos 3~GHz y de 52 por debajo, que es el que se aplicó al escenario Sierra a 700~MHz. Como
+los escenarios no especifican ancho de banda ni SCS, estos factores no se interpretan como
+recursos asignados ni como una configuración normalizada de 100~MHz/30~kHz. Para el
+factor 66, la corrección es:
 
 \begin{equation}
 \Delta_{\text{RSRP}} = 10\log_{10}(66 \times 12) = 10\log_{10}(792) \approx 28{,}99~\text{dB}
 \label{eq:delta_rsrp}
+\listaecuacion{Corrección de normalización RSRP para el factor 66}
 \end{equation}
 
-Los valores estimados se limitan al rango $[-140, -40]$~dBm y se reconstruyen en
-matriz $60 \times 60$ para visualización y exportación. TS~38.133, apartado~10.1.6, especifica
-un mapeo de mediciones RSRP a valores de informe \cite{etsi_ts138133_v153400_2026}; los
-intervalos del Cuadro~\ref{tab:rsrp_umbrales} son, en cambio, umbrales visuales elegidos
-por el prototipo. No son las categorías de ese mapeo ni permiten inferir por sí solos
-calidad universal o garantía de servicio.
+Los valores estimados se limitan al rango $[-140, -40]$~dBm y se reconstruyen en una
+matriz $n_\text{puntos}\times n_\text{puntos}$ para visualización y exportación.
+TS~38.133, apartado~10.1.6, especifica un mapeo de mediciones RSRP a valores de informe
+\cite{etsi_ts138133_v153400_2026}; los intervalos de la Tabla~\ref{tab:paleta_rsrp} son,
+en cambio, umbrales visuales elegidos por el prototipo. No son las categorías de ese mapeo
+ni permiten inferir por sí solos calidad universal o garantía de servicio. La figura que
+genera el bloque~6 de MATLAB usa otros cortes ($-80$, $-90$, $-100$ y $-110$~dBm); solo
+sirven para la vista rápida del script y no se trasladan a la interfaz web.
 
-\begin{lstlisting}[language=MATLAB, caption={Cálculo del RSRP a partir de $P_{rx}$ (Bloque 5).}, label={cod:bloque5}]
-if fc_Hz >= 3e9
-    NRB_ASSUMED = 66;
-else
-    NRB_ASSUMED = 52;
-end
-delta_RSRP_dB = 10 * log10(NRB_ASSUMED * 12);
+\begin{lstlisting}[language=MATLAB, caption={Cálculo del proxy RSRP a partir de $P_{rx}$ (Bloque 5).}, label={cod:bloque5}]
+NRB_ASSUMED = 66;
+delta_RSRP_dB = 10 * log10(NRB_ASSUMED * 12);  % 28.99 dB
 
 RSRP_dBm = Prx_dBm - delta_RSRP_dB;
 
-RSRP_min = -140;  RSRP_max = -40;           % Límites de salida configurados
+RSRP_min = -140;  RSRP_max = -40;    % Limites de salida configurados
 RSRP_dBm = max(min(RSRP_dBm, RSRP_max), RSRP_min);
 
 RSRP_grid = reshape(RSRP_dBm, nPuntos, nPuntos);
 \end{lstlisting}
 
-\begin{table}[H]
-\centering
-\caption{Intervalos visuales de RSRP adoptados por el prototipo.}
-\label{tab:rsrp_umbrales}
-\begin{tabular}{|l|c|l|}
-\hline
-\textbf{Etiqueta visual} & \textbf{Rango RSRP} & \textbf{Descripción orientativa} \\
-\hline
-Muy alto      & $\geq -80$~dBm          & Extremo superior de la escala visual \\
-Alto          & $[-90, -80)$~dBm        & Nivel superior respecto a los intervalos siguientes \\
-Intermedio    & $[-100, -90)$~dBm       & Nivel intermedio de la escala visual \\
-Bajo          & $[-110, -100)$~dBm      & Nivel inferior de la escala visual \\
-Muy bajo      & $< -110$~dBm            & Extremo inferior de la escala visual \\
-\hline
-\end{tabular}
-\end{table}
 
 \subsection{Exportación de resultados a JSON (Bloque 7)}
 \label{sec:matlab_json}
 
-Con el RSRP calculado, el bloque 7 llama a \texttt{exportar\_json.m}. La función genera
-un UUID v4 vía la JVM integrada en MATLAB (\texttt{java.util.UUID.randomUUID()}), empaqueta
-los metadatos y los puntos de cobertura en una estructura, serializa todo con
-\texttt{jsonencode} y escribe el fichero en \texttt{matlab/output/<uuid>.json}. No hay
-dependencias externas: la JVM viene de serie con cualquier instalación de MATLAB.
+Con el proxy calculado, el bloque~7 llama a \texttt{exportar\_json.m}. La función genera
+un UUID~v4 con la JVM integrada en MATLAB (\texttt{java.util.UUID.randomUUID()}), copia
+los parámetros de entrada en \texttt{parameters}, construye unos \texttt{metadata}
+normalizados, filtra los puntos y serializa el resultado con \texttt{jsonencode} en
+\texttt{matlab/output/<uuid>.json}. El formato resultante es el del
+Listado~\ref{cod:json_schema} del Capítulo~\ref{cap:capitulo3}, que el backend lee sin
+transformaciones intermedias.
 
-El formato de salida lo diseñamos para que el backend Spring Boot pueda leerlo sin
-transformaciones intermedias:
+El array \texttt{coveragePoints} solo incluye los puntos con valor igual o superior a
+$-130$~dBm; el motor Java aplica el mismo umbral. Por tanto, el número de puntos
+serializados puede ser inferior al total de muestras de la cuadrícula. El
+Listado~\ref{cod:exportar_json} resume la función; se han omitido las validaciones de
+entrada, los mensajes por consola y la comprobación de apertura del fichero.
 
-\begin{lstlisting}[caption={Estructura del fichero JSON generado por \texttt{exportar\_json.m}.}, label={cod:json}]
-{
-  "id": "a3f7c2b1-...",
-  "name": "URJC_Fuenlabrada_3.5GHz_40dBm",
-  "createdAt": "2026-04-15T12:00:00Z",
-  "metadata": {
-    "frequency_ghz": 3.5,
-    "tx_power_dbm": 40,
-    "antenna_height_m": 30,
-    "tx_location": { "latitude": 40.2897, "longitude": -3.8244 },
-    "model": "Longley-Rice",
-    "terrain_data": "SRTM_90m_global"
-  },
-  "coveragePoints": [
-    { "lat": 40.2764, "lng": -3.8356, "rsrp": -97.4 },
-    ...
-  ]
-}
-\end{lstlisting}
-
-El array \texttt{coveragePoints} solo incluye los puntos con RSRP superior a $-130$~dBm.
-El motor Java aplica el mismo umbral de exportación. Por tanto, el número de puntos
-serializados puede ser inferior al total de muestras de la cuadrícula.
-
-El Listado~\ref{cod:exportar_json} muestra el núcleo de la función
-\texttt{exportar\_json.m}: la generación del UUID, la construcción de la estructura,
-la marca de tiempo ISO~8601 en UTC y la serialización en la carpeta
-\texttt{matlab/output/}.
-
-\begin{lstlisting}[language=MATLAB, caption={Fragmento principal de \texttt{exportar\_json.m}.}, label={cod:exportar_json}]
+\begin{lstlisting}[language=MATLAB, caption={Fragmento simplificado de \texttt{exportar\_json.m}.}, label={cod:exportar_json}]
 function fichero_json = exportar_json(nombre, lats, lons, rsrp_dBm, params)
-    rsrp_dBm = max(min(double(rsrp_dBm), -40), -140);  % Clamp
-    uuid     = char(java.util.UUID.randomUUID().toString());
-    ahora    = datetime('now', 'TimeZone', 'UTC');
+    rsrp_dBm  = max(min(double(rsrp_dBm), -40), -140);  % Recorte
+    uuid      = char(java.util.UUID.randomUUID().toString());
+    ahora     = datetime('now', 'TimeZone', 'UTC');
     createdAt = char(ahora, "yyyy-MM-dd'T'HH:mm:ss'Z'");
 
+    parameters = params;                    % Copia de la configuracion
     metadata.frequency_ghz    = double(params.frecuencia_GHz);
     metadata.tx_power_dbm     = double(params.potencia_tx_dBm);
     metadata.antenna_height_m = double(params.altura_tx_m);
-    metadata.tx_location      = struct('latitude',  params.lat_emplazamiento, ...
-                                       'longitude', params.lon_emplazamiento);
+    metadata.tx_location      = struct( ...
+        'latitude',  double(params.lat_emplazamiento), ...
+        'longitude', double(params.lon_emplazamiento));
+    metadata.simulation_date  = createdAt;
     metadata.model            = char(string(params.modelo_propagacion));
     metadata.terrain_data     = char(string(params.datos_elevacion));
+    metadata.scenario_name    = char(string(nombre));
+    metadata.model_version    = '1.0.0';
+    metadata.matlab_version   = version;
 
-    idx_validos = rsrp_dBm >= -130;  % Filtrar puntos sin señal útil
-    coveragePoints = struct('lat', num2cell(lats(idx_validos)), ...
-                            'lng', num2cell(lons(idx_validos)), ...
-                            'rsrp', num2cell(rsrp_dBm(idx_validos)));
+    idx = rsrp_dBm >= -130;                 % Filtrar puntos sin senal util
+    coveragePoints = struct('lat',  num2cell(lats(idx)), ...
+                            'lng',  num2cell(lons(idx)), ...
+                            'rsrp', num2cell(rsrp_dBm(idx)));
 
     sim_struct = struct('id', uuid, 'name', nombre, ...
         'createdAt', createdAt, 'metadata', metadata, ...
-        'coveragePoints', coveragePoints);
+        'parameters', parameters);
+    sim_struct.coveragePoints = coveragePoints;
 
-    json_str = jsonencode(sim_struct, 'PrettyPrint', true);
+    output_dir   = fullfile(fileparts(mfilename('fullpath')), 'output');
     fichero_json = fullfile(output_dir, [uuid, '.json']);
     fid = fopen(fichero_json, 'w', 'n', 'UTF-8');
-    fprintf(fid, '%s', json_str);  fclose(fid);
+    fprintf(fid, '%s', jsonencode(sim_struct, 'PrettyPrint', true));
+    fclose(fid);
 end
 \end{lstlisting}
-
 \section{Backend: API REST con Spring Boot}
 \label{sec:impl_backend}
 
@@ -410,209 +405,197 @@ configurado.
 \subsection{Estructura del proyecto}
 \label{sec:backend_estructura}
 
-El proyecto sigue la estructura canónica de Maven con Spring Boot. El fichero
-\texttt{pom.xml} declara tres dependencias principales: \texttt{spring-boot-starter-web}
-(servidor embebido Tomcat, Jackson para JSON y el framework web de Spring MVC),
-\texttt{springdoc-openapi-starter-webmvc-ui}~2.3.0 (generación automática de la
-documentación OpenAPI~3 y la interfaz Swagger~UI) y \texttt{spring-boot-starter-test}
-(JUnit~5, Mockito y utilidades de test de Spring).
+El proyecto sigue la estructura habitual de Maven con Spring Boot. El fichero
+\texttt{pom.xml} declara como dependencias \texttt{spring-boot-starter-web} (Tomcat
+embebido, Jackson y Spring MVC), \texttt{spring-boot-starter-validation} (anotaciones
+Jakarta Bean Validation), \texttt{springdoc-openapi-starter-webmvc-ui}~2.3.0
+(especificación OpenAPI~3 y Swagger~UI) y \texttt{spring-boot-starter-test} (JUnit~5,
+Mockito y MockMvc). El complemento JaCoCo~0.8.12 mide la cobertura de las pruebas. La
+lectura del GeoTIFF usa el lector TIFF incluido en \texttt{javax.imageio}, sin bibliotecas
+SIG externas.
 
-El código Java se organiza en cinco paquetes siguiendo el patrón clásico de capas:
+El código Java se organiza en cinco paquetes siguiendo una estructura por capas:
 
 \begin{table}[H]
 \centering
 \caption{Estructura de paquetes del backend.}
 \label{tab:backend_paquetes}
-\begin{tabularx}{\textwidth}{|l|X|}
+\small
+\begin{tabularx}{\textwidth}{|l|>{\raggedright\arraybackslash}X|}
 \hline
-\textbf{Paquete} & \textbf{Responsabilidad} \\
+\textbf{Paquete} & \textbf{Contenido} \\
 \hline
-\texttt{controller} & Controlador REST: define endpoints y formato de respuesta \\
-\texttt{service}    & Lógica de negocio: lectura y validación de ficheros JSON \\
-\texttt{model}      & DTOs: \texttt{SimulationSummaryDto} (record Java) \\
-\texttt{exception}  & Excepciones de dominio y manejador global \\
-\texttt{config}     & Configuración CORS para desarrollo local \\
+\texttt{controller} & Cinco controladores REST: simulaciones, calibraciones, perfil de
+  enlace, recomendaciones y extensión del terreno \\
+\texttt{service}    & Consulta y borrado de ficheros, creación de simulaciones, motor de
+  propagación, lectura del GeoTIFF, calibración, perfil de enlace y recomendación \\
+\texttt{model}      & \textit{Records} de petición y respuesta, como
+  \texttt{SimulationRequest}, \texttt{TransmitterParameters},
+  \texttt{SimulationSummaryDto} o \texttt{LinkProfileDto} \\
+\texttt{exception}  & Seis excepciones de dominio y el manejador global \\
+\texttt{config}     & Configuración CORS para el servidor de desarrollo de Angular \\
 \hline
 \end{tabularx}
 \end{table}
 
-La clase de arranque \texttt{Gemelo5gApplication} es un \texttt{@SpringBootApplication}
-estándar que delega en \texttt{SpringApplication.run()} el escaneo de componentes y la
-configuración automática del contenedor.
+La clase de arranque \texttt{Gemelo5gApplication} es una
+\texttt{@SpringBootApplication} estándar. La Figura~\ref{fig:backend_structure} muestra
+los controladores y servicios, y que la persistencia se realiza mediante ficheros JSON y
+la elevación se obtiene de un GeoTIFF local, no de una base de datos.
 
-El \texttt{SidebarComponent} muestra el histórico de simulaciones y ofrece una acción de
-borrado con confirmación explícita. Tras confirmarla, el frontend envía
-\texttt{DELETE /api/simulations/\{id\}}; el backend comprueba la identidad entre el UUID
-solicitado y el contenido del JSON antes de eliminarlo, y responde con conflicto si no
-coinciden. En caso de éxito, el frontend retira la entrada, conserva la selección activa
-si sigue disponible o selecciona otra, y limpia el punto seleccionado. En comparación,
-\texttt{ComparisonService} reconcilia B tras el borrado, impide que una respuesta tardía
-de una carga anterior restaure una selección obsoleta y no permite comparar A consigo
-misma. La colocación de un transmisor queda desactivada durante la comparación. Estas
-transiciones están cubiertas por pruebas automatizadas y por la verificación funcional
-local en navegador descrita en el Capítulo~\ref{cap:capitulo5}; no se dispone de una suite
-de navegador integrada en CI.
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figs/backend_structure.pdf}
+\caption{Estructura funcional del backend Spring Boot y sus fuentes de datos. Fuente: elaboración propia a partir del código del repositorio.}
+\label{fig:backend_structure}
+\end{figure}
 
 \subsection{Servicio de simulaciones}
 \label{sec:backend_service}
 
-\texttt{SimulationService} es el componente central del backend. Anotado con
-\texttt{@Service}, recibe por inyección de dependencias la ruta del directorio de datos
-(propiedad \texttt{simulations.data-dir} de \texttt{application.properties}) y un
-\texttt{ObjectMapper} de Jackson para la deserialización JSON.
+\texttt{SimulationService} gestiona los ficheros JSON. Recibe por inyección la ruta del
+directorio de datos (propiedad \texttt{simulations.data-dir}) y un \texttt{ObjectMapper}
+de Jackson, y normaliza esa ruta en el constructor con
+\texttt{toAbsolutePath()}\allowbreak\texttt{.normalize()}. Antes de acceder al sistema de
+ficheros, comprueba que el identificador tenga el formato genérico 8-4-4-4-12 de dígitos
+hexadecimales; la expresión no valida la versión ni la variante RFC~4122. Después
+resuelve la ruta, verifica que sigue dentro del directorio base y, al leer el fichero,
+comprueba que su campo \texttt{id} coincide con el solicitado.
 
-El directorio de datos se normaliza en el constructor con
-\texttt{Paths.get(path).toAbsolutePath().normalize()} para prevenir ataques de
-\textit{path traversal}: cualquier ruta resuelta que no empiece por el directorio base
-se rechaza con un \texttt{SimulationNotFoundException}. Además, antes de acceder al
-sistema de ficheros, el método \texttt{getById} valida que el identificador recibido
-sea un UUID~v4 conforme a RFC~4122 mediante la expresión regular:
+\begin{lstlisting}[language=Java, caption={Consulta de una simulación en \texttt{SimulationService} (fragmento).}, label={cod:service}]
+private static final String UUID_REGEX =
+    "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}"
+  + "-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
 
-\begin{center}
-\texttt{[0-9a-fA-F]\{8\}-[0-9a-fA-F]\{4\}-}\\
-\texttt{[0-9a-fA-F]\{4\}-[0-9a-fA-F]\{4\}-[0-9a-fA-F]\{12\}}
-\end{center}
-
-Si el identificador no supera ninguna de las dos validaciones, se lanza la misma
-excepción para no revelar información sobre la estructura del sistema de ficheros.
-
-\begin{lstlisting}[language=Java, caption={Métodos principales de \texttt{SimulationService}.}, label={cod:service}]
-@Service
-public class SimulationService {
-    private final Path dataDir;
-    private final ObjectMapper mapper;
-
-    public SimulationService(
-            @Value("${simulations.data-dir}") String dataDirPath,
-            ObjectMapper mapper) {
-        this.dataDir = Paths.get(dataDirPath).toAbsolutePath().normalize();
-        this.mapper  = mapper;
+public JsonNode getById(String id) throws IOException {
+    if (!id.matches(UUID_REGEX)) {
+        throw new SimulationNotFoundException(id);
     }
-
-    public List<SimulationSummaryDto> listAll() throws IOException {
-        if (!Files.isDirectory(dataDir)) return List.of();
-        try (Stream<Path> files = Files.list(dataDir)) {
-            return files.filter(p -> p.toString().endsWith(".json"))
-                        .map(this::parseSummary).toList();
-        }
+    Path file = dataDir.resolve(id + ".json").normalize();
+    if (!file.startsWith(dataDir) || !Files.exists(file)) {
+        throw new SimulationNotFoundException(id);
     }
+    return readAndValidateIdentity(file, id);
+}
 
-    private static final String UUID_REGEX =
-        "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}"
-      + "-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
-
-    public JsonNode getById(String id) throws IOException {
-        if (!id.matches(UUID_REGEX))
-            throw new SimulationNotFoundException(id);
-        Path file = dataDir.resolve(id + ".json").normalize();
-        if (!file.startsWith(dataDir) || !Files.exists(file))
-            throw new SimulationNotFoundException(id);
-        return mapper.readTree(file.toFile());
+private JsonNode readAndValidateIdentity(Path file, String expectedId)
+        throws IOException {
+    JsonNode root = mapper.readTree(file.toFile());
+    if (root == null || !root.isObject()) {
+        throw new IOException("El archivo no contiene un objeto JSON valido.");
     }
+    String actualId = root.path("id").asText();
+    if (!expectedId.equalsIgnoreCase(actualId)) {
+        throw new SimulationIdentityMismatchException(expectedId, actualId);
+    }
+    return root;
 }
 \end{lstlisting}
 
-El método \texttt{listAll} recorre el directorio con \texttt{Files.list()}, filtra los
-ficheros \texttt{.json} y mapea cada uno a un \texttt{SimulationSummaryDto} que contiene
-solo los campos ligeros (\texttt{id}, \texttt{name}, \texttt{createdAt},
-\texttt{metadata}), sin incluir el array \texttt{coveragePoints}. De este modo, el
-listado no satura al cliente cuando hay múltiples simulaciones almacenadas.
+El método \texttt{listAll} recorre el directorio, filtra los ficheros \texttt{.json} y
+devuelve para cada uno un \texttt{SimulationSummaryDto} con \texttt{id}, \texttt{name},
+\texttt{createdAt} y \texttt{metadata}, sin el array \texttt{coveragePoints}. Un fichero
+ilegible, con identidad inconsistente o sin los metadatos obligatorios no interrumpe el
+listado: se devuelve con \texttt{valid=false} y el motivo en \texttt{error}, y la interfaz
+lo muestra como no disponible. El borrado (\texttt{deleteById}) repite las comprobaciones
+de formato, confinamiento e identidad antes de eliminar el fichero; un identificador mal
+formado produce \texttt{400} y un fallo de borrado, \texttt{500}.
+
+En el \textit{frontend}, el histórico de la barra lateral pide confirmación antes del
+borrado. Si tiene éxito, retira la entrada, conserva la selección activa si sigue
+disponible o elige otra y limpia el punto seleccionado. \texttt{ComparisonService}
+reconcilia la simulación B tras el borrado, ignora respuestas tardías de cargas
+anteriores y no permite comparar una simulación consigo misma.
 
 \subsection{Motor Java para simulaciones bajo demanda}
 \label{sec:backend_java_engine}
 
-En la fase~1, la operación \texttt{POST /api/simulations} recibe un nombre, frecuencia, altura del
-receptor, tamaño de área, paso de cuadrícula, pérdidas de cable y un transmisor. El modelo
-\texttt{SimulationRequest} limita la frecuencia a 0,4--7,125~GHz, el área a
-0,1--50~km, el paso solicitado a 10--10\,000~m y la cuadrícula a 100\,000 puntos como
-máximo, además de un límite estimado de 20 millones de muestras de perfiles.
-La rejilla incluye ambos extremos: calcula
-$\lceil\text{área}/\text{paso solicitado}\rceil+1$ puntos por eje y conserva en los
-metadatos los pasos solicitado y efectivo. El alcance documentado es un único transmisor.
+La operación \texttt{POST /api/simulations} recibe un \texttt{SimulationRequest} con
+nombre, frecuencia, altura del receptor, lado del área, espaciado, pérdidas de cable,
+pérdida de \textit{clutter} opcional y exactamente un transmisor. Las anotaciones de
+validación limitan, entre otros, la frecuencia a 0,4--7,125~GHz, el área a 0,1--50~km y
+el espaciado a 10--10\,000~m; además, la rejilla no puede superar 100\,000 puntos ni los
+perfiles 20 millones de muestras estimadas. Cada \texttt{TransmitterParameters} incluye
+posición, altura (1--300~m), potencia (0--60~dBm), ganancia (0--50~dBi) y, de forma
+opcional y conjunta, azimut e inclinación de la antena. La rejilla incluye ambos extremos:
+usa $\lceil\text{área}/\text{paso solicitado}\rceil+1$ puntos por eje y guarda en los
+metadatos los pasos solicitado y efectivo.
 
-Para cada punto de la cuadrícula, \texttt{PropagationEngine} calcula la pérdida en espacio
-libre y añade la pérdida de difracción de Deygout sobre un perfil de elevación muestreado
-del GeoTIFF local~\cite{deygout1966multiple}. La curvatura terrestre se aproxima mediante
-un radio efectivo de $4/3$ del radio medio terrestre. A partir de la EIRP se obtiene un
-proxy de potencia, etiquetado RSRP en la interfaz. Este valor se limita al intervalo
-$[-140,-40]$~dBm y se omiten del JSON los puntos por debajo de
-$-130$~dBm. Esta implementación es distinta de Longley--Rice y no modela
-edificios ni reflexiones en fachadas. El proxy no es una medida física de SS-RSRP.
-Las extensiones posteriores integradas localmente y sus límites se describen en la
-Sección~\ref{sec:avances_posteriores}.
+Para cada punto, \texttt{PropagationEngine} calcula la distancia con la fórmula del
+semiverseno (\textit{haversine}), la FSPL de la Ecuación~\eqref{eq:fspl_cap2} y la
+difracción de Deygout~\cite{deygout1966multiple} sobre un perfil de elevación del GeoTIFF
+muestreado cada $\max(30~\text{m},\,\text{espaciado})$. La curvatura terrestre se aproxima
+con un radio efectivo de $4/3$ del radio medio terrestre. Si se pide, se suman la pérdida
+manual de \textit{clutter} y una pérdida direccional aproximada:
 
-\texttt{SimulationCreationService} crea un UUID y una marca temporal, incorpora los
-parámetros y metadatos del motor (\texttt{FSPL+Deygout} y origen del terreno)
-y persiste el JSON en el directorio configurado. El valor predeterminado de
-\texttt{terrain.source} es \texttt{Raster local (procedencia no especificada)};
-la configuración de Compose especifica terreno sintético para su raster de demo.
-La etiqueta no verifica por sí sola la procedencia del fichero. Una versión anterior
-atribuyó indebidamente \texttt{SRTM\_30m\_local} a terreno sintético. La escritura
-se realiza primero en un fichero temporal y después se mueve al nombre definitivo, usando
-un movimiento atómico cuando el sistema de archivos lo permite. El resultado se devuelve
-al cliente para que la interfaz lo seleccione y visualice.
+\begin{equation}
+L_{dir} = \min\!\left[12\left(\frac{\Delta\varphi}{65^\circ}\right)^{2}
+        + 12\left(\frac{\Delta\theta}{10^\circ}\right)^{2},\; 30\right]~\text{dB}
+\label{eq:patron_direccional}
+\listaecuacion{Pérdida direccional aproximada del motor Java}
+\end{equation}
 
-\subsection{Apoyos de planificación y opciones radio}
+donde $\Delta\varphi$ y $\Delta\theta$ son las desviaciones en azimut y elevación respecto
+a la dirección de apuntamiento. El proxy se obtiene como
+$\text{EIRP} - L - 10\log_{10}(792)$, se limita a $[-140,-40]$~dBm y se omiten del JSON los
+puntos por debajo de $-130$~dBm. El motor no modela edificios, reflexiones ni
+interferencia, y el proxy no es una medida física de SS-RSRP.
+
+\texttt{SimulationCreationService} crea un UUID y una marca temporal, y construye los
+metadatos: frecuencia, potencia, ganancia, pérdidas de cable, EIRP, altura y posición del
+transmisor, fecha, modelo, terreno, nombre del escenario y versión
+(\texttt{1.0.0-java}). El modelo se registra como \texttt{FSPL+Deygout}, con los sufijos
+\texttt{+DirectionalApprox} o \texttt{+ManualClutter} cuando se activan esas opciones. La
+fuente de terreno procede de la propiedad \texttt{terrain.source}, cuyo valor por defecto
+es \texttt{Raster local (procedencia no especificada)}; la etiqueta no verifica por sí sola
+la procedencia del fichero. El JSON se escribe primero en un fichero temporal y después se
+mueve al nombre definitivo, de forma atómica cuando el sistema de archivos lo permite.
+
+\subsection{Apoyos de planificación}
 \label{sec:apoyos_planificacion}
 
-Además del recorrido principal, la implementación actual permite importar observaciones
-compatibles con el proxy de potencia y calibrar un desplazamiento, conservando el
-escenario original. Se separan las observaciones de ajuste y reserva, se emparejan con
-los puntos cercanos de la malla y se informa el sesgo y el RMSE antes y después del
-ajuste. Los ensayos descritos en el capítulo~\ref{cap:capitulo5} son sintéticos: no
-convierten el proxy en SS-RSRP físico ni acreditan mejora en campo.
+Tres servicios adicionales reutilizan el motor:
 
-La recomendación de emplazamiento evalúa candidatos y objetivos discretos sobre un
-área cuadrada o un polígono simple. La selección voraz favorece al candidato que cubre
-más objetivos pendientes; depende de la malla y del umbral y no garantiza un óptimo
-global ni cobertura continua. El resultado es una ayuda para el operador, no una
-sustitución de las restricciones y la inspección del lugar.
+\begin{itemize}
+  \item \texttt{CalibrationService} recibe hasta 10\,000 observaciones etiquetadas como
+    \texttt{fit} o \texttt{holdout}, las empareja con el punto de malla más cercano dentro
+    de $\min(100~\text{m},\,0{,}75\cdot\text{espaciado})$ y calcula un desplazamiento único
+    con el conjunto de ajuste. Guarda el resultado en
+    \texttt{calibrations/<simulación>/<id>.json}, junto con el sesgo y el RMSE de la
+    reserva antes y después del ajuste, las observaciones descartadas y un hash SHA-256
+    de la predicción original, que no se modifica.
+  \item \texttt{RecommendationService} genera rejillas de candidatos (2--8 por lado) y
+    objetivos (2--15 por lado) en un área cuadrada o un polígono simple, calcula todos
+    los enlaces con perfiles cada 100~m y selecciona hasta diez nodos de forma voraz. Antes
+    de calcular, limita el problema a 14\,400 enlaces y 1,5 millones de muestras de perfil.
+  \item \texttt{LinkProfileService} calcula, para un escenario de un solo nodo, el perfil
+    entre el transmisor y un receptor: elevación, línea de visión, curvatura y radio de la
+    primera zona de Fresnel en cada muestra.
+\end{itemize}
 
-Como complementos se han ensayado un patrón direccional aproximado configurable por
-azimut e inclinación, una pérdida de \textit{clutter} introducida manualmente y un
-perfil de enlace con primera zona de Fresnel. No representan, respectivamente, un
-diagrama medido de antena ni un mapa real de usos del suelo; el perfil depende de la
-procedencia y calidad del raster. La evaluación completa de las interacciones entre
-estos controles sigue pendiente.
+Estas capacidades se comprueban con datos sintéticos; su alcance y límites se discuten
+en la Sección~\ref{sec:avances_posteriores}.
 
-\subsection{Controlador REST}
+\subsection{Controladores REST}
 \label{sec:backend_controller}
 
-\texttt{SimulationController} expone operaciones de consulta y de creación bajo el prefijo
-\texttt{/api/simulations}. El Cuadro~\ref{tab:impl_endpoints} las resume.
+\texttt{SimulationController} agrupa las operaciones sobre \texttt{/api/simulations}; los
+demás controladores exponen calibraciones, perfil de enlace, recomendaciones y extensión
+del terreno. La Tabla~\ref{tab:endpoints} del Capítulo~\ref{cap:capitulo3} enumera todas
+las rutas y sus códigos de respuesta, y el Anexo~\ref{anx:api} incluye ejemplos de
+petición y respuesta.
 
-\begin{table}[H]
-\centering
-\caption{Endpoints principales de la API REST.}
-\label{tab:impl_endpoints}
-\small
-\begin{tabularx}{\textwidth}{|c|>{\raggedright\arraybackslash}p{5.7cm}|X|}
-\hline
-\textbf{Método} & \textbf{URL} & \textbf{Descripción} \\
-\hline
-POST & \texttt{/api/simulations} & Valida parámetros, calcula una simulación Java y persiste el JSON \\
-DELETE & \texttt{/api/simulations/\{id\}} & Elimina el JSON tras confirmar; rechaza UUID inválido o identidad inconsistente \\
-GET & \texttt{/api/simulations} & Listado de simulaciones (sin puntos) \\
-GET & \texttt{/api/simulations/\{id\}} & JSON completo con \texttt{coveragePoints} \\
-GET & \texttt{/api/simulations/\{id\}/export} & Descarga como fichero adjunto \\
-\hline
-\end{tabularx}
-\end{table}
+El listado admite paginación opcional: con \texttt{?page=0\&size=10} devuelve un
+\texttt{PageResponse} con \texttt{content}, \texttt{totalElements}, \texttt{page},
+\texttt{size} y \texttt{totalPages}; sin \texttt{page}, devuelve la lista completa. La
+anotación \texttt{@Validated} hace que \texttt{page} negativo o \texttt{size} fuera de
+1--100 produzcan \texttt{400}.
 
-El endpoint de listado soporta paginación opcional: si el cliente envía los parámetros
-\texttt{?page=0\&size=10}, el controlador calcula los índices de corte sobre la lista
-completa y devuelve un DTO \texttt{PageResponse} con los campos \texttt{content},
-\texttt{totalElements}, \texttt{page}, \texttt{size} y \texttt{totalPages}. Si no se
-envía el parámetro \texttt{page}, devuelve la lista completa para mantener la
-compatibilidad con clientes simples.
-
-\begin{lstlisting}[language=Java, caption={Fragmento de endpoints del controlador REST.}, label={cod:controller}]
+\begin{lstlisting}[language=Java, caption={Fragmento de \texttt{SimulationController} (anotaciones OpenAPI omitidas).}, label={cod:controller}]
 @RestController
 @RequestMapping("/api/simulations")
+@Validated
 public class SimulationController {
-    private final SimulationService service;
-    private final SimulationCreationService creationService;
-
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE,
                  produces = MediaType.APPLICATION_JSON_VALUE)
     public JsonNode createSimulation(
@@ -620,155 +603,156 @@ public class SimulationController {
         return creationService.create(request);
     }
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteSimulation(@PathVariable String id) {
-        service.deleteById(id);
-        return ResponseEntity.noContent().build();
-    }
-
     @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<?> listSimulations(
-            @RequestParam(required = false) Integer page,
-            @RequestParam(required = false, defaultValue = "10") int size)
-            throws IOException {
+            @RequestParam(required = false) @Min(0) Integer page,
+            @RequestParam(required = false, defaultValue = "10")
+            @Min(1) @Max(100) int size) throws IOException {
         List<SimulationSummaryDto> all = service.listAll();
         if (page == null) return ResponseEntity.ok(all);
         int total = all.size();
         int from  = Math.min(page * size, total);
         int to    = Math.min(from + size, total);
-        return ResponseEntity.ok(
-            new PageResponse<>(all.subList(from, to), total, page, size,
-                (int) Math.ceil((double) total / size)));
+        return ResponseEntity.ok(new PageResponse<>(all.subList(from, to),
+            total, page, size, (int) Math.ceil((double) total / size)));
     }
 
-    @GetMapping(value = "/{id}", produces = MediaType.APPLICATION_JSON_VALUE)
-    public JsonNode getSimulation(@PathVariable String id) throws IOException {
-        return service.getById(id);
-    }
-
-    @GetMapping(value = "/{id}/export", produces = MediaType.APPLICATION_JSON_VALUE)
+    @GetMapping(value = "/{id}/export",
+                produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<Resource> exportSimulation(@PathVariable String id)
             throws IOException {
-        Resource resource = service.getFileResource(id);
         return ResponseEntity.ok()
             .contentType(MediaType.APPLICATION_JSON)
             .header(HttpHeaders.CONTENT_DISPOSITION,
                     "attachment; filename=\"" + id + ".json\"")
-            .body(resource);
+            .body(service.getFileResource(id));
     }
 }
 \end{lstlisting}
 
-El endpoint de exportación añade la cabecera HTTP de descarga para que el navegador
-descargue el JSON como fichero en vez de mostrarlo en línea.
-Internamente delega en \texttt{SimulationService.getFileResource()}, que devuelve un
-\texttt{FileSystemResource} apuntando al fichero original.
+El \textit{endpoint} de exportación añade la cabecera \texttt{Content-Disposition} para
+que el navegador descargue el JSON como fichero. Al igual que la consulta, valida la
+identidad del fichero antes de devolverlo.
 
 \subsection{Gestión de errores}
 \label{sec:backend_errores}
 
-La gestión centralizada de errores se apoya en dos clases. Primero,
-\texttt{SimulationNotFoundException} extiende \texttt{RuntimeException} y lleva la
-anotación \texttt{@ResponseStatus(HttpStatus.NOT\_FOUND)}: cuando se lanza, Spring
-devuelve automáticamente un código 404. Segundo, \texttt{GlobalExceptionHandler}
-(anotado con \texttt{@RestControllerAdvice}) captura las excepciones no manejadas y
-las transforma en respuestas JSON consistentes con estructura
-\texttt{\{"error": "...", "detail": "..."\}}:
-
-\begin{lstlisting}[language=Java, caption={Manejador global de excepciones.}, label={cod:exception}]
-@RestControllerAdvice
-public class GlobalExceptionHandler {
-    @ExceptionHandler(SimulationNotFoundException.class)
-    @ResponseStatus(HttpStatus.NOT_FOUND)
-    public Map<String, String> handleNotFound(SimulationNotFoundException ex) {
-        return Map.of("error", "Simulacion no encontrada",
-                      "detail", ex.getMessage());
-    }
-
-    @ExceptionHandler(IOException.class)
-    @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
-    public Map<String, String> handleIoException(IOException ex) {
-        return Map.of("error", "Error leyendo datos de simulacion",
-                      "detail", ex.getMessage());
-    }
-}
-\end{lstlisting}
-
-Este diseño garantiza que el frontend siempre recibe un JSON interpretable, nunca
-una traza de pila ni una página de error HTML por defecto de Spring.
-
-\subsection{Configuración y CORS}
-\label{sec:backend_config}
-
-El fichero \texttt{application.properties} contiene tres grupos de configuración:
-
-\begin{lstlisting}[caption={Configuración del backend (\texttt{application.properties}).}, label={cod:appprops}]
-server.port=8080
-simulations.data-dir=../matlab/output
-springdoc.swagger-ui.path=/swagger-ui.html
-springdoc.api-docs.path=/api-docs
-\end{lstlisting}
-
-La propiedad \texttt{simulations.data-dir} apunta por defecto al directorio
-\texttt{matlab/output} relativo a la carpeta del backend, de modo que el servidor
-lee directamente los JSON que genera MATLAB sin copia intermedia. En producción o en
-entornos con rutas distintas, basta con cambiar esta propiedad o pasarla como variable
-de entorno (\texttt{SIMULATIONS\_DATA\_DIR}).
-
-La clase \texttt{CorsConfig} registra una política CORS que permite peticiones desde
-\texttt{http://localhost:4200} (el servidor de desarrollo de Angular) con los métodos
-\texttt{GET}, \texttt{POST} y \texttt{DELETE}. Spring gestiona las peticiones
-\textit{preflight} \texttt{OPTIONS} para comprobar los métodos solicitados, sin incluir
-\texttt{OPTIONS} en la lista de métodos de aplicación configurados. Esta configuración es imprescindible durante el
-desarrollo local, ya que navegador y backend corren en puertos distintos y sin la
-cabecera \texttt{Access-Control-Allow-Origin} el navegador bloquearía las peticiones.
-
-Finalmente, \texttt{springdoc-openapi} genera automáticamente la especificación
-OpenAPI~3 a partir de las anotaciones \texttt{@Operation} y \texttt{@Tag} del
-controlador. La interfaz Swagger~UI queda accesible en
-\texttt{http://localhost:8080/swagger-ui.html} y permite probar los endpoints
-directamente desde el navegador sin necesidad de herramientas externas como Postman.
-
-\subsection{Tests unitarios}
-\label{sec:backend_tests}
-
-El informe Maven de fase~1, fechado el 21/11/2026, contabilizó 47 pruebas: 46 ejecutadas y
-una comparación Java--MATLAB optativa omitida, sin fallos ni errores. El Cuadro~
-\ref{tab:tests_backend} resume los recuentos por clase.
+\texttt{GlobalExceptionHandler}, anotado con \texttt{@RestControllerAdvice}, transforma
+las excepciones en respuestas JSON con la estructura
+\texttt{\{"error": "...", "detail": "..."\}}. La Tabla~\ref{tab:errores_backend} resume la
+correspondencia, y el Listado~\ref{cod:exception} muestra dos de los manejadores.
 
 \begin{table}[H]
 \centering
-\caption{Recuento por clase del informe Maven de fase~1 (21/11/2026).}
-\label{tab:tests_backend}
+\caption{Correspondencia entre excepciones y códigos HTTP.}
+\label{tab:errores_backend}
 \small
-\begin{tabularx}{\textwidth}{|l|X|X|}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}X|c|>{\raggedright\arraybackslash}X|}
 \hline
-\textbf{Clase de test} & \textbf{Tests} & \textbf{Ámbito} \\
+\textbf{Excepción} & \textbf{Código} & \textbf{Situación} \\
 \hline
-\texttt{SimulationControllerTest} & 15 & Endpoints, errores, borrado y CORS \\
-\texttt{SimulationRequestValidationTest} & 4 & Límites, estructura y transmisor nulo \\
-\texttt{GeoTiffElevationModelTest} & 5 & PixelIsArea sintético, PixelIsPoint, lectura y extensión \\
-\texttt{PropagationEngineTest} & 5 & FSPL, difracción y cálculo de la cuadrícula \\
-\texttt{SimulationCreationServiceTest} & 1 & Creación y persistencia JSON \\
-\texttt{SimulationServiceTest} & 16 & Consulta, listado, borrado y exportación \\
-\texttt{MatlabScenarioComparisonTest} & 1 & Comparación optativa Java--MATLAB (omitida en esta ejecución) \\
+\texttt{MethodArgumentNotValidException}, \texttt{ConstraintViolationException},
+  \texttt{IllegalArgumentException} & 400 & Cuerpo, parámetros o geometría no válidos \\
+\texttt{InvalidSimulationIdException} & 400 & Identificador mal formado en el borrado \\
+\texttt{SimulationNotFoundException} & 404 & Simulación inexistente o identificador no válido en consultas \\
+\texttt{Simulation\-Identity\-Mismatch\-Exception} & 409 & El \texttt{id} del JSON no coincide con el fichero \\
+\texttt{TerrainCoverageException} & 422 & Perfil fuera del raster o sin elevación válida \\
+\texttt{SimulationDeletionException}, \texttt{IOException} & 500 & Error de lectura o borrado \\
+\texttt{TerrainDataUnavailableException} & 503 & Raster ausente o ilegible \\
 \hline
 \end{tabularx}
 \end{table}
 
-El XML JaCoCo de fase~1 (\texttt{backend/target/site/jacoco/jacoco.xml}, generado el
-21/11/2026 a las 21:22) registr\'o 409 de 453 l\'ineas cubiertas (90,3~\%) y 137 de 192
-ramas (71,4~\%) en 26 clases de producci\'on. La cobertura de c\'odigo es una medida
-estructural: no acredita la exactitud de la predicci\'on radioel\'ectrica ni sustituye una
-validaci\'on con mediciones.
+\begin{lstlisting}[language=Java, caption={Dos manejadores de \texttt{GlobalExceptionHandler}.}, label={cod:exception}]
+@ExceptionHandler(SimulationIdentityMismatchException.class)
+@ResponseStatus(HttpStatus.CONFLICT)
+public Map<String, String> handleIdentityMismatch(
+        SimulationIdentityMismatchException ex) {
+    return Map.of("error", "Identidad de simulacion inconsistente",
+                  "detail", ex.getMessage());
+}
 
-En la validación del candidato integrado, Maven registró 82 casos: 79 ejecutados y
-superados y tres omitidos, sin fallos. Los omitidos corresponden al SRTM local, la
-recomendación con raster local y la comparación histórica. Un control selectivo
-adicional Java--MATLAB sintético fue satisfactorio con diferencias inferiores a
-$10^{-8}$~dB. Los resultados detallados y sus límites se presentan en el
-Capítulo~\ref{cap:capitulo5}.
+@ExceptionHandler(TerrainCoverageException.class)
+@ResponseStatus(HttpStatus.UNPROCESSABLE_ENTITY)
+public Map<String, String> handleTerrainCoverage(TerrainCoverageException ex) {
+    return Map.of("error", "Terreno fuera de cobertura",
+                  "detail", ex.getMessage());
+}
+\end{lstlisting}
 
+Así, el \textit{frontend} recibe siempre un JSON interpretable en lugar de una traza de
+pila o de la página de error HTML predeterminada de Spring.
+
+\subsection{Configuración y CORS}
+\label{sec:backend_config}
+
+El fichero \texttt{application.properties} define el puerto, las rutas de datos, la
+documentación OpenAPI y la compresión de respuestas:
+
+\begin{lstlisting}[caption={Configuración del backend (\texttt{application.properties}, sin comentarios).}, label={cod:appprops}]
+server.port=8080
+simulations.data-dir=../matlab/output
+terrain.srtm-path=../matlab/data/srtm_fuenlabrada.tif
+springdoc.swagger-ui.path=/swagger-ui.html
+springdoc.api-docs.path=/api-docs
+server.compression.enabled=true
+server.compression.mime-types=application/json
+server.compression.min-response-size=1024
+\end{lstlisting}
+
+\texttt{simulations.data-dir} apunta por defecto a \texttt{matlab/output}, relativo a la
+carpeta del backend, de modo que el servidor lee los JSON de MATLAB sin copia intermedia y
+guarda allí las simulaciones nuevas. \texttt{terrain.srtm-path} indica la tesela local.
+Ambas propiedades pueden sustituirse con variables de entorno
+(\texttt{SIMULATIONS\_DATA\_DIR}, \texttt{TERRAIN\_SRTM\_PATH}) o argumentos de arranque.
+
+\texttt{CorsConfig} permite peticiones a \texttt{/api/**} desde
+\texttt{http://localhost:4200}, el servidor de desarrollo de Angular, con los métodos
+\texttt{GET}, \texttt{POST} y \texttt{DELETE}. Spring responde a las peticiones
+\textit{preflight} \texttt{OPTIONS} sin necesidad de incluir ese método en la lista. Sin
+esta configuración, el navegador bloquearía las peticiones, porque la interfaz y el
+backend se sirven en puertos distintos.
+
+\texttt{springdoc-openapi} genera la especificación OpenAPI~3 a partir de las anotaciones
+\texttt{@Operation} y \texttt{@Tag}. Swagger~UI queda accesible en
+\texttt{http://localhost:8080/swagger-ui.html} y permite probar los \textit{endpoints}
+desde el navegador.
+
+\subsection{Pruebas automatizadas}
+\label{sec:backend_tests}
+
+El backend cuenta con once clases de prueba JUnit~5. La Tabla~\ref{tab:tests_backend}
+recoge el recuento de la ejecución de \texttt{mvn test} del 26/12/2026; los resultados
+globales y la cobertura se analizan en la Sección~\ref{sec:pruebas_software}.
+
+\begin{table}[H]
+\centering
+\caption{Pruebas del backend por clase (ejecución del 26/12/2026).}
+\label{tab:tests_backend}
+\small
+\begin{tabularx}{\textwidth}{|l|c|>{\raggedright\arraybackslash}X|}
+\hline
+\textbf{Clase de prueba} & \textbf{Casos} & \textbf{Ámbito} \\
+\hline
+\texttt{SimulationControllerTest} & 18 & Rutas, códigos de error, paginación, borrado y CORS \\
+\texttt{SimulationServiceTest} & 17 & Consulta, listado, identidad, borrado y exportación \\
+\texttt{PropagationEngineTest} & 11 & FSPL, Deygout, rejilla, patrón direccional y \textit{clutter} \\
+\texttt{RecommendationServiceTest} & 8 (1 omitido) & Selección voraz, polígonos y límites de coste \\
+\texttt{SimulationRequestValidationTest} & 7 & Límites de la petición y del transmisor \\
+\texttt{CalibrationServiceTest} & 7 & Emparejamiento, desplazamiento, reserva y descartes \\
+\texttt{GeoTiffElevationModelTest} & 5 (1 omitido) & Lectura, georreferencia y extensión del raster \\
+\texttt{SimulationCreationServiceTest} & 4 & Creación, metadatos y persistencia JSON \\
+\texttt{LinkProfileServiceTest} & 3 & Perfil de enlace y zona de Fresnel \\
+\texttt{SyntheticMatlabComparisonTest} & 1 & Control sintético Java--MATLAB \\
+\texttt{MatlabScenarioComparisonTest} & 1 (omitido) & Comparación con los escenarios históricos \\
+\hline
+\textbf{Total} & \textbf{82 (3 omitidos)} & \\
+\hline
+\end{tabularx}
+\end{table}
+
+Los tres casos omitidos necesitan recursos que no están en el repositorio: la tesela
+GeoTIFF local o la activación explícita de la comparación con MATLAB.
 \section{Frontend: Aplicación Angular}
 \label{sec:impl_frontend}
 
@@ -783,35 +767,29 @@ prácticas recomendadas en Angular moderno.
 \subsection{Arquitectura de componentes}
 \label{sec:frontend_componentes}
 
-La aplicación está compuesta por ocho componentes, cada uno independiente y declarado
-con \texttt{standalone:~true}. El Cuadro~\ref{tab:componentes_angular} los enumera junto
-con su responsabilidad.
-
-\begin{table}[H]
-\centering
-\caption{Componentes de la aplicación Angular.}
-\label{tab:componentes_angular}
-\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{5.8cm}|X|}
-\hline
-\textbf{Componente} & \textbf{Responsabilidad} \\
-\hline
-\texttt{HeaderComponent}           & Barra superior con título y toggle de tema \\
-\texttt{SidebarComponent}          & Selector de simulación, histórico, filtro RSRP y estadísticas \\
-\texttt{MapComponent}              & Mapa Leaflet con \textit{heatmap} y marcador TX \\
-\texttt{InfoPanelComponent}        & Detalle del punto seleccionado al hacer clic \\
-\texttt{StatsPanelComponent}       & Resumen estadístico de la simulación activa \\
-\texttt{CoverageLegendComponent}   & Leyenda de colores del \textit{heatmap} \\
-\texttt{SimulationConfigComponent} & Formulario de parámetros, colocación del transmisor y ejecución del POST \\
-\texttt{ComparisonViewComponent} & Comparación de dos escenarios en mapas y paneles de parámetros \\
-\hline
-\end{tabularx}
-\end{table}
+La aplicación contiene, además del componente raíz, once componentes visuales
+\textit{standalone}, descritos en la Tabla~\ref{tab:componentes} del
+Capítulo~\ref{cap:capitulo3}.
 
 \texttt{AppComponent} actúa como raíz: importa los componentes
-\texttt{Header}, \texttt{Sidebar}, \texttt{Map} e \texttt{InfoPanel}, y en su
+\texttt{Header}, \texttt{Sidebar}, \texttt{Map}, \texttt{InfoPanel},
+\texttt{ComparisonView}, \texttt{Calibration}, \texttt{Recommendation} y
+\texttt{LinkProfile}, y en su
 método \texttt{ngOnInit} invoca \texttt{SimulationService.loadSimulations()} para
 cargar el listado inicial desde el backend. Si la petición falla, se muestra un
 \textit{banner} de error con botón de reintento que vuelve a llamar al mismo método.
+
+La Figura~\ref{fig:frontend_structure} resume la composición standalone real y las
+responsabilidades de vista y servicios: el mapa individual y la comparación A/B
+comparten estado reactivo, mientras que los controles de calibración, recomendación y
+perfil de enlace completan las herramientas de planificación disponibles.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figs/frontend_structure.pdf}
+\caption{Estructura de componentes y servicios Angular del frontend. Fuente: elaboración propia a partir del código del repositorio.}
+\label{fig:frontend_structure}
+\end{figure}
 
 \subsection{Servicio de simulaciones}
 \label{sec:frontend_service}
@@ -820,49 +798,31 @@ cargar el listado inicial desde el backend. Si la petición falla, se muestra un
 de la aplicación. Está registrado con \texttt{providedIn:~'root'}, lo que lo convierte
 en un \textit{singleton} inyectable en cualquier componente.
 
-El estado interno se gestiona con cinco \textit{signals} de escritura
-(\texttt{WritableSignal}): \texttt{simulations} (lista cargada),
-\texttt{selectedSimulationId} (UUID activo), \texttt{rsrpThreshold} (umbral del
-filtro, inicializado a $-140$~dBm), \texttt{selectedPoint} (punto clicado en el
-mapa), \texttt{loading} y \texttt{error}. A partir de ellos se derivan cuatro
-\textit{computed signals} de solo lectura, entre los que destaca
-\texttt{filteredCoveragePoints}:
+El estado interno combina varios \textit{signals} de escritura
+(\texttt{WritableSignal}), entre ellos \texttt{simulations},
+\texttt{simulationSummaries}, \texttt{selectedSimulationId},
+\texttt{rsrpThreshold}, \texttt{selectedPoint}, \texttt{loading} y los estados de
+error, operación y terreno. De ellos se derivan señales calculadas, como
+\texttt{currentSimulation} y \texttt{filteredCoveragePoints}:
 
 \begin{lstlisting}[language=JavaScript, caption={Servicio de simulaciones (fragmento de \texttt{simulation.service.ts}).}, label={cod:sim_service}]
-@Injectable({ providedIn: 'root' })
-export class SimulationService {
-  private readonly http = inject(HttpClient);
-  private simulations        = signal<Simulation[]>([]);
-  private selectedSimulationId = signal<string | null>(null);
-  private rsrpThreshold      = signal<number>(-140);
-  readonly loading           = signal<boolean>(false);
-  readonly error             = signal<string | null>(null);
+private simulations = signal<Simulation[]>([]);
+private simulationSummaries = signal<AvailableSimulationSummary[]>([]);
+private selectedSimulationId = signal<string | null>(null);
+private rsrpThreshold = signal<number>(-140);
+private selectedPoint = signal<CoveragePoint | null>(null);
 
-  readonly filteredCoveragePoints = computed(() => {
-    const sim = this.currentSimulation();
-    const thr = this.rsrpThreshold();
-    if (!sim) return [];
-    return sim.coverage_points.filter(p => p.rsrp_dbm >= thr);
-  });
+readonly currentSimulation = computed(() => {
+  const id = this.selectedSimulationId();
+  return this.simulations().find(s => s.simulation_id === id) || null;
+});
 
-  async loadSimulations(): Promise<void> {
-    this.loading.set(true);  this.error.set(null);
-    try {
-      const summaries = await firstValueFrom(
-        this.http.get<ApiSimulationSummary[]>(API_BASE));
-      const partial: Simulation[] = summaries.map(s => ({
-        simulation_id: s.id, metadata: s.metadata,
-        coverage_area: { width_km: 3, height_km: 3, grid_spacing_m: 50 },
-        coverage_points: []
-      }));
-      this.simulations.set(partial);
-      if (partial.length > 0)
-        await this.selectSimulation(partial[0].simulation_id);
-    } catch (e) {
-      this.error.set('No se pudo conectar con el backend.');
-    } finally { this.loading.set(false); }
-  }
-}
+readonly filteredCoveragePoints = computed(() => {
+  const simulation = this.currentSimulation();
+  const threshold = this.rsrpThreshold();
+  if (!simulation) return [];
+  return simulation.coverage_points.filter(point => point.rsrp_dbm >= threshold);
+});
 \end{lstlisting}
 
 El flujo de carga opera en dos fases: primero se solicitan los resúmenes (sin
@@ -871,7 +831,7 @@ seleccionar una simulación, se pide el JSON completo con los puntos de cobertur
 y se actualiza la lista reactiva con \texttt{simulations.update()}. Este patrón
 evita transferir datos pesados hasta que el usuario los necesita realmente.
 
-La función \texttt{normalizeRsrp} convierte el valor RSRP al rango $[0, 1]$ para
+La función \texttt{normalizeRsrp} limita el proxy de potencia al rango $[0, 1]$ para
 el gradiente del \textit{heatmap} mediante la expresión
 $(\text{RSRP} + 140) / 100$, donde $-140$~dBm se mapea a 0 y $-40$~dBm a 1.
 
@@ -879,21 +839,19 @@ $(\text{RSRP} + 140) / 100$, donde $-140$~dBm se mapea a 0 y $-40$~dBm a 1.
 \label{sec:frontend_mapa}
 
 \texttt{MapComponent} integra Leaflet~1.9.4 con el \textit{plugin}
-\texttt{leaflet.heat} para renderizar el mapa de calor. El usuario puede elegir entre
-cartografía OpenStreetMap, imágenes de ESRI y relieve de OpenTopoMap.
+\texttt{leaflet.heat} para dibujar el mapa de calor y, encima, cada punto como un
+pequeño círculo coloreado con su valor en una etiqueta emergente. El usuario puede
+elegir entre cartografía OpenStreetMap, imágenes de ESRI y relieve de OpenTopoMap.
 
-El mapa se inicializa en \texttt{ngOnInit} centrado en las coordenadas del campus
-URJC (40,2897°~N, 3,8244°~W) con zoom 13. Un \texttt{effect()} de Angular observa
-los cambios en \texttt{filteredCoveragePoints} y en \texttt{currentSimulation}: cada
-vez que alguno de esos \textit{signals} cambia, se reconstruye el \textit{heatmap}
-automáticamente.
+El mapa se crea centrado en el campus URJC (40,2897°~N, 3,8244°~W) con zoom~13. Un
+\texttt{effect()} de Angular observa \texttt{filteredCoveragePoints} y
+\texttt{currentSimulation}: cuando cambian, se reconstruyen las capas y, si la simulación
+es distinta de la anterior, la vista se centra en el transmisor con zoom~14.
 
-\begin{lstlisting}[language=JavaScript, caption={Renderizado del \textit{heatmap} de cobertura.}, label={cod:heatmap}]
-private updateHeatmap(points: CoveragePoint[]): void {
-  if (this.heatmapLayer) {
-    this.map.removeLayer(this.heatmapLayer);
-    this.heatmapLayer = null;
-  }
+\begin{lstlisting}[language=JavaScript, caption={Renderizado del \textit{heatmap} de cobertura (simulación A).}, label={cod:heatmap}]
+private updateHeatmap(points: { latitude: number; longitude: number;
+                                rsrp_dbm: number }[], opacity = 1.0): void {
+  this.removeHeatmapA();
   if (!this.heatmapVisible || points.length === 0) return;
 
   const heatData: [number, number, number][] = points.map(p => [
@@ -903,23 +861,31 @@ private updateHeatmap(points: CoveragePoint[]): void {
   ]);
 
   this.heatmapLayer = (L as any).heatLayer(heatData, {
-    radius: 18,  blur: 15,  maxZoom: 17,  max: 1.0,
+    radius: 13,  blur: 9,  maxZoom: 17,  max: 0.78,
     gradient: {
-      0.0:  '#ef4444',   // Debil    (< -100 dBm)
-      0.4:  '#f97316',   // Aceptable(-100..-85)
-      0.55: '#fbbf24',   // Bueno    (-85..-70)
-      0.7:  '#10b981'    // Excelente (> -70 dBm)
+      0.0:  '#ef4444',   // Debil     (< -100 dBm)
+      0.4:  '#f97316',   // Aceptable (-100..-85)
+      0.55: '#fbbf24',   // Buena     (-85..-70)
+      0.7:  '#10b981'    // Excelente (>= -70 dBm)
     }
   });
   this.heatmapLayer.addTo(this.map);
 }
 \end{lstlisting}
 
-El gradiente de colores replica los umbrales de clasificación del
-Cuadro~\ref{tab:rsrp_umbrales}: rojo para señal débil, naranja para aceptable,
-amarillo para buena y verde para excelente. \texttt{leaflet.heat} dibuja todos los
-puntos en un único elemento \texttt{<canvas>}. No se ha medido el tiempo de renderizado
-del mapa en un navegador ni se afirma el cumplimiento de un umbral de rendimiento.
+Con la normalización $(\text{RSRP}+140)/100$, los cortes del gradiente (0,4; 0,55 y
+0,7) coinciden con los umbrales de $-100$, $-85$ y $-70$~dBm de la
+Tabla~\ref{tab:paleta_rsrp}. Como \texttt{leaflet.heat} acumula la intensidad de los
+puntos próximos, el color del mapa de calor depende también de la densidad de puntos y
+del zoom; el parámetro \texttt{max} fija la intensidad que alcanza el extremo superior del
+gradiente. Por eso el mapa de calor es una representación cualitativa, y los círculos de
+cada punto, coloreados con los mismos umbrales, muestran el valor exacto. Los controles
+del mapa permiten centrar la vista en el transmisor, ocultar el mapa de calor o los
+puntos y ajustar la vista a toda la cobertura. En la comparación, la simulación B usa otra
+capa con una paleta violeta y azul y un radio mayor. \texttt{leaflet.heat} dibuja todos
+los puntos en un único elemento \texttt{<canvas>}. No se ha medido el tiempo de
+renderizado del mapa en un navegador ni se afirma el cumplimiento de un umbral de
+rendimiento.
 
 El manejador de \textit{click} del mapa busca el punto de cobertura más cercano
 al lugar pulsado mediante distancia euclidiana en grados. Si la distancia es inferior
@@ -940,7 +906,7 @@ cartográficas y un selector visual integrado en el mapa.
 El servicio define tres temas raster seleccionables desde la interfaz, todos ellos
 servidos desde CDN públicos sin requerir clave de API:
 
-\begin{table}[h!]
+\begin{table}[!ht]
 \centering
 \caption{Cartografías disponibles en el frontend.}
 \label{tab:cartografias}
@@ -971,7 +937,7 @@ el catálogo activo no define ningún tema vectorial; por ello, esta funcionalid
 ofrece desde la interfaz ni se considera una capacidad de uso implementada.
 
 \paragraph{El formato PMTiles.}
-PMTiles es un contenedor de \textit{tiles} desarrollado por Protomaps que almacena
+PMTiles es un contenedor de \textit{tiles} desarrollado por Protomaps~\cite{protomaps2024} que almacena
 millones de \textit{tiles} en un único fichero binario. El cliente accede a los
 \textit{tiles} mediante peticiones HTTP \emph{range requests} (cabecera
 \texttt{Range: bytes=offset-end}), por lo que no se requiere un servidor de
@@ -1043,23 +1009,62 @@ el nivel RSRP con un indicador visual de barras (1 a 4 segmentos según el inter
 visual del prototipo), las coordenadas geográficas y los intervalos visuales
 propios del prototipo. Los valores son simulados, no mediciones.
 
+La Figura~\ref{fig:captura_mapa_urjc_historico} muestra el mapa de calor del escenario
+histórico \texttt{URJC\_Fuenlabrada\_Suburbano}, leído desde el JSON disponible en el
+repositorio. No es una simulación Java recalculada ni una medición. La
+Figura~\ref{fig:captura_configuracion_ubicacion} muestra el formulario en modo de selección
+de ubicación: sus parámetros están preparados en la interfaz, pero no se envió una
+petición nueva, porque la tesela GeoTIFF no está incluida en el repositorio.
+Finalmente, la Figura~\ref{fig:captura_comparacion_historica} compara los escenarios
+históricos de Fuenlabrada y Madrid. Al no solaparse espacialmente, el valor mostrado es
+la diferencia entre medias globales, no una comparación punto a punto.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth,height=0.43\textheight,keepaspectratio]{figs/captura_mapa_urjc_historico.png}
+\caption{Mapa de calor del escenario histórico URJC Fuenlabrada cargado desde JSON; no representa una nueva simulación ni mediciones. Fuente: elaboración propia; mapa base \textcopyright{} OpenStreetMap contributors.}
+\label{fig:captura_mapa_urjc_historico}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth,height=0.43\textheight,keepaspectratio]{figs/captura_configuracion_ubicacion.png}
+\caption{Formulario de parámetros en modo de selección de la ubicación de la antena, antes de enviar una petición. Fuente: elaboración propia; mapa base \textcopyright{} OpenStreetMap contributors.}
+\label{fig:captura_configuracion_ubicacion}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\node[anchor=south west,inner sep=0pt] (comparison) at (0,0) {%
+  \includegraphics[width=\textwidth,height=0.43\textheight,keepaspectratio]{figs/captura_comparacion_historica.png}%
+};
+\begin{scope}[x={(comparison.south east)},y={(comparison.north west)}]
+  \draw[red!80!black,line width=1pt,rounded corners=2pt] (0.56,0.67) rectangle (0.67,0.78);
+  \draw[red!80!black,line width=1pt,rounded corners=2pt] (0.52,0.57) rectangle (0.70,0.63);
+\end{scope}
+\end{tikzpicture}
+\caption{Comparación de escenarios históricos URJC Fuenlabrada y Madrid; los recuadros rojos señalan la diferencia entre medias globales y el aviso de ausencia de solapamiento espacial. No se comparan puntos emparejados. Fuente: elaboración propia; mapa base \textcopyright{} OpenStreetMap contributors.}
+\label{fig:captura_comparacion_historica}
+\end{figure}
+
 \subsection{Gestión del estado con \textit{signals}}
 \label{sec:frontend_signals}
 
 Angular introdujo los \textit{signals} en la versión~16 como alternativa a la gestión
 de estado basada en \texttt{Observable} de RxJS o librerías externas como NgRx. En
-esta aplicación hemos adoptado \textit{signals} de forma integral por tres razones:
+esta aplicación el estado se gestiona íntegramente con \textit{signals}, por tres razones:
 
 \begin{enumerate}
 \item \textbf{Simplicidad}: un \texttt{WritableSignal<T>} se lee como una función
   (\texttt{signal()}) y se escribe con \texttt{signal.set()} o
   \texttt{signal.update()}, sin necesidad de suscripciones ni operadores.
 \item \textbf{Derivación reactiva}: \texttt{computed()} crea valores derivados que
-  Angular recalcula automáticamente cuando sus dependencias cambian. En nuestro caso,
+  Angular recalcula automáticamente cuando sus dependencias cambian. Por ejemplo,
   \texttt{filteredCoveragePoints} depende de \texttt{currentSimulation} y de
   \texttt{rsrpThreshold}, y se actualiza sin intervención manual.
 \item \textbf{Efectos secundarios controlados}: \texttt{effect()} ejecuta una función
-  cada vez que los \textit{signals} leídos dentro de ella cambian. Lo usamos en
+  cada vez que los \textit{signals} leídos dentro de ella cambian. Se usa en
   \texttt{MapComponent} para reconstruir el \textit{heatmap} cuando cambian los
   datos filtrados.
 \end{enumerate}
@@ -1085,9 +1090,10 @@ consultar resultados, aunque no implementa historial versionado ni trazabilidad 
 El sistema mantiene dos caminos de cálculo que convergen en la visualización:
 
 \begin{enumerate}
-\item \textbf{Referencia MATLAB}: al ejecutar \texttt{simulacion\_cobertura\_5g.m},
-  el bloque de exportación escribe un JSON en \texttt{matlab/output/}. Los escenarios
-  existentes usan Longley--Rice y declaran \texttt{SRTM\_90m\_global}.
+\item \textbf{Referencia MATLAB}: \texttt{simulacion\_cobertura\_5g.m} y
+  \texttt{generar\_escenarios.m} escriben sus JSON en \texttt{matlab/output/} mediante
+  \texttt{exportar\_json.m}. Los tres escenarios existentes proceden del segundo script,
+  usan Longley--Rice y declaran \texttt{SRTM\_90m\_global}.
 \item \textbf{Predicción interactiva Java}: la interfaz envía los parámetros con
   \texttt{POST /api/simulations}; Spring Boot valida la petición, calcula FSPL+Deygout
   usando el GeoTIFF local y persiste la respuesta JSON en el mismo directorio configurado.
@@ -1100,6 +1106,19 @@ El sistema mantiene dos caminos de cálculo que convergen en la visualización:
 
 Los dos motores comparten el formato de salida general, pero sus metadatos identifican
 modelo y terreno; los resultados no se deben mezclar como si procedieran de un mismo motor.
+
+La Figura~\ref{fig:flujo_simulacion_local} detalla la petición bajo demanda y el
+arranque local separado: Angular envía los parámetros a Spring Boot, Java lee el
+GeoTIFF configurado, calcula y persiste el JSON, y el frontend actualiza el mapa.
+La salida es un proxy de potencia con límites visuales del prototipo, no SS-RSRP
+físico.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figs/flujo_simulacion_local.pdf}
+\caption{Flujo de simulación bajo demanda y despliegue local separado. Fuente: elaboración propia a partir de la implementación del repositorio.}
+\label{fig:flujo_simulacion_local}
+\end{figure}
 
 \subsection{Formato de intercambio JSON}
 \label{sec:integracion_json}
@@ -1125,22 +1144,20 @@ Las salidas contienen los campos raíz siguientes:
 \end{tabularx}
 \end{table}
 
-El campo \texttt{metadata} expone los parámetros en claves normalizadas en inglés
-(\texttt{frequency\_ghz}, \texttt{tx\_power\_dbm}, \texttt{antenna\_height\_m},
-\texttt{tx\_location}, \texttt{model}, \texttt{terrain\_data}) para que el frontend
-pueda consumirlos directamente. El campo \texttt{parameters} conserva el conjunto de
-parámetros empleado por cada motor; sus nombres no son idénticos entre MATLAB y Java.
+El Listado~\ref{cod:json_schema} del Capítulo~\ref{cap:capitulo3} muestra un ejemplo
+completo de estos campos.
 
 En el lado del backend, la deserialización la realiza Jackson a través de
 \texttt{ObjectMapper.readTree()}, que construye un árbol \texttt{JsonNode} genérico.
-Para el listado, \texttt{parseSummary} extrae solo \texttt{id}, \texttt{name},
-\texttt{createdAt} y \texttt{metadata} del nodo raíz, evitando cargar en memoria el
-array \texttt{coveragePoints} que puede contener miles de elementos.
+Para el listado, \texttt{parseSummary} lee cada fichero completo, valida su identidad y
+devuelve solo \texttt{id}, \texttt{name}, \texttt{createdAt} y \texttt{metadata}. Así no
+se envía al cliente el array \texttt{coveragePoints}, que puede contener miles de
+elementos, aunque el servidor sí lo lee.
 
 En el lado del frontend, la función \texttt{apiToSimulation()} (definida en
 \texttt{simulation.model.ts}) mapea los campos del JSON a la interfaz
-\texttt{Simulation}, renombrando \texttt{lat}/\texttt{lng}/\texttt{rsrp} a
-\texttt{latitude}/\texttt{longitude}/\texttt{rsrp\_dbm} para mantener la coherencia
+\texttt{Simulation}, renombrando \texttt{lat}, \texttt{lng} y \texttt{rsrp} a
+\texttt{latitude}, \texttt{longitude} y \texttt{rsrp\_dbm} para mantener la coherencia
 con el modelo interno de la aplicación.
 
 \subsection{Configuración del entorno de desarrollo}
@@ -1151,19 +1168,20 @@ siguientes prerrequisitos:
 
 \begin{table}[H]
 \centering
-\caption{Prerrequisitos del entorno de desarrollo.}
+\caption{Herramientas del entorno de desarrollo y versiones utilizadas.}
 \label{tab:prereqs}
-\begin{tabular}{|l|l|l|}
+\small
+\begin{tabularx}{\textwidth}{|l|l|>{\raggedright\arraybackslash}X|}
 \hline
-\textbf{Herramienta} & \textbf{Versión mínima} & \textbf{Propósito} \\
+\textbf{Herramienta} & \textbf{Versión utilizada} & \textbf{Propósito} \\
 \hline
-MATLAB          & R2025b  & Generación de escenarios de referencia \\
-Java JDK        & 17      & Compilación y ejecución del backend \\
-Apache Maven    & 3.9+    & Gestión de dependencias del backend \\
-Node.js         & Según \texttt{package.json} & Entorno de ejecución del frontend \\
-Angular CLI     & Según \texttt{package.json} & Compilación y servidor de desarrollo \\
+MATLAB (opcional) & R2025b Update~4 & Escenarios de referencia y control sintético \\
+Java JDK        & 17.0.18 & Compilación y ejecución del backend \\
+Apache Maven    & 3.9.6   & Dependencias, pruebas y empaquetado del backend \\
+Node.js y npm   & 24.13   & Dependencias, pruebas y compilación del frontend \\
+Angular CLI     & 21.2 (dependencia local) & Servidor de desarrollo y compilación \\
 \hline
-\end{tabular}
+\end{tabularx}
 \end{table}
 
 El orden de arranque recomendado es:
@@ -1174,8 +1192,8 @@ El orden de arranque recomendado es:
 \item Arrancar el backend desde la carpeta \texttt{backend/} con
   \texttt{mvn spring-boot:run}. El servidor queda disponible en
   \texttt{http://localhost:8080}.
-\item Arrancar el frontend desde \texttt{frontend/} con \texttt{ng serve}. La
-  aplicación queda disponible en \texttt{http://localhost:4200}.
+\item Arrancar el frontend desde \texttt{frontend/} con \texttt{npm start}, que ejecuta
+  \texttt{ng serve}. La aplicación queda disponible en \texttt{http://localhost:4200}.
 \end{enumerate}
 
 La configuración CORS del backend (sección~\ref{sec:backend_config}) permite que el
@@ -1205,7 +1223,11 @@ Para el frontend, \texttt{ng build} genera los \textit{assets} estáticos en
 \texttt{dist/}, que pueden servirse con cualquier servidor HTTP (Nginx, Apache, o
 el propio Spring Boot copiándolos a \texttt{src/main/resources/static/}).
 
-En el contexto de este TFG, ambos servicios se ejecutan en la misma máquina durante
-el desarrollo y las pruebas. Un despliegue táctico real seguiría el mismo esquema en
-un equipo portátil de campo, donde la latencia de red es irrelevante y la prioridad
-es la autonomía del sistema sin dependencias de conectividad externa.
+En este TFG, ambos servicios se ejecutan en la misma máquina durante el desarrollo y las
+pruebas. Un despliegue táctico podría seguir el mismo esquema en un equipo portátil de
+campo, pero antes habría que sustituir los mapas base externos por cartografía local,
+porque la versión actual necesita conexión para descargarlos. El repositorio incluye
+además un \texttt{compose.yaml} con los servicios \texttt{seed}, \texttt{backend} y
+\texttt{frontend} y un volumen compartido para las simulaciones; como se explica en la
+Sección~\ref{sec:avances_posteriores}, no se ha podido construir ni probar en el equipo
+de desarrollo.

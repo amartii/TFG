@@ -1,8 +1,6 @@
-\documentclass[oneside,a4paper,12pt]{book} % TODO: cambia "oneside" por "twoside" a la hora de imprimirlo.
+\documentclass[oneside,a4paper,12pt]{book}
 
 \input{estilo.tex} % archivo de configuración de estilo
-
-\makeindex
 
 \begin{document}
 \baselineskip 1.35\baselineskip
@@ -34,9 +32,9 @@
 \clearpage
 \thispagestyle{empty}
 
-\printindex \nocite{*}
 \appendix
 \input{capitulos/anexos}
-\bibliographystyle{apalike} \bibliography{bibliografia}
+\bibliographystyle{IEEEtran}
+\bibliography{bibliografia}
 
 \end{document}

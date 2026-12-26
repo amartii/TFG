@@ -8,44 +8,44 @@
 % ============================================================
 
 La quinta generación de redes móviles (5G NR, \textit{New Radio}) quedó especificada por
-el \textit{3rd Generation Partnership Project} (3GPP) a partir de la Release~15, publicada
-en su versión completa en junio de 2018 \cite{3gpp_rel15_2018}. Su diseño rompe con la
-filosofía de las generaciones anteriores al separar el plano de control del plano de usuario
-(\textit{Control/User Plane Separation}, CUPS) y al definir desde el inicio una arquitectura
-de red de acceso radioelétrico (RAN) preparada para dividirse en unidades funcionales
-distribuibles: la \textit{Central Unit} (CU), la \textit{Distributed Unit} (DU) y la
-\textit{Radio Unit} (RU).
+el \textit{3rd Generation Partnership Project} (3GPP) a partir de la Release~15. La
+versión 15.0.0 del informe de resumen de sus trabajos se publicó en 2019
+\cite{3gpp_rel15_2018}. El núcleo 5G (5GC) separa de forma nativa el plano de control del
+plano de usuario, una idea que el EPC de LTE ya había incorporado en la Release~14
+(\textit{Control/User Plane Separation}, CUPS). La red de acceso radioeléctrico (RAN) se
+diseñó desde el inicio para poder dividirse en unidades funcionales distribuibles: la
+\textit{Central Unit} (CU), la \textit{Distributed Unit} (DU) y la \textit{Radio Unit} (RU).
 
-\paragraph{Release 15 (diciembre 2017 -- junio 2018).} Establece la especificación de
-referencia para 5G NR. Define dos rangos de frecuencia: FR1 (450~MHz--7,125~GHz,
-denominado coloquialmente «sub-6 GHz») y FR2 (24,25--52,6~GHz, o «mmWave»). La interfaz
-radio utiliza OFDM con prefijo cíclico tanto en el enlace descendente como en el ascendente,
-con subportadoras escalables entre 15~kHz y 240~kHz (\textit{numerology} $\mu = 0$--4).
-La Rel.~15 también introduce los primeros despliegues \textit{Non-Standalone} (NSA), en los
-que la celda 5G NR comparte el plano de control con una celda LTE anclada, permitiendo
-lanzar servicios antes de que exista una core 5G propia.
+\paragraph{Release 15 (2017--2019).} Establece la primera especificación de 5G NR, en
+dos fases: primero la variante \textit{Non-Standalone} (NSA), en la que la celda NR se
+apoya en una celda LTE de anclaje y en el núcleo LTE, y después la variante
+\textit{Standalone} (SA), con núcleo 5GC propio. Define dos rangos de frecuencia: FR1, que
+inicialmente llegaba hasta 6~GHz y hoy abarca de 410~MHz a 7,125~GHz (denominado
+coloquialmente «sub-6~GHz»), y FR2 (24,25--52,6~GHz, u «ondas milimétricas»)~\cite{3gpp_ts38104_2022}. La interfaz
+radio utiliza CP-OFDM en ambos sentidos, con DFT-s-OFDM como alternativa en el enlace
+ascendente, y numerologías escalables con separaciones entre subportadoras de 15 a
+120~kHz para datos (240~kHz solo para los bloques de sincronización).
 
-\paragraph{Release 16 (junio 2020).} Completa la especificación \textit{Standalone} (SA),
-donde el núcleo de red es íntegramente 5G~Core (5GC). Introduce soporte completo para
-URLLC (\textit{Ultra-Reliable Low-Latency Communications}), V2X (\textit{Vehicle-to-Everything})
-y \textit{positioning} sub-métrico mediante señales de referencia de posicionamiento (PRS).
-La fiabilidad de enlace (BLER $\leq 10^{-5}$) y la latencia extremo a extremo ($\leq 1$~ms
-en el aire) que habilita esta release son las que permiten pensar en gemelos digitales
-industriales sincronizados en tiempo real \cite{3gpp_rel16_2020}.
-
-\paragraph{Release 17 (marzo 2022).} Incorpora 5G para IoT masivo a bajo coste
-(\textit{Reduced Capability}, RedCap), que reduce la complejidad del terminal a cambio de
-limitar el ancho de banda a 20~MHz en FR1. También añade soporte para redes no terrestres
+\paragraph{Release 16 (2020).} Amplía las capacidades de NR para casos de uso
+industriales: mejoras de URLLC (\textit{Ultra-Reliable Low-Latency Communications}) e IIoT,
+comunicaciones V2X (\textit{Vehicle-to-Everything}) mediante enlace lateral
+(\textit{sidelink}) y posicionamiento nativo con señales de referencia de posicionamiento
+(PRS). Estas mejoras se orientan a aplicaciones industriales con requisitos estrictos de
+fiabilidad y latencia, entre ellas los gemelos digitales de procesos productivos
+\cite{3gpp_rel16_2020}.
+\paragraph{Release 17 (2022).} Incorpora terminales de capacidad reducida
+(\textit{Reduced Capability}, RedCap) para IoT de gama media, que limitan el ancho de banda
+a 20~MHz en FR1, y mejora la precisión del posicionamiento. También añade soporte para redes no terrestres
 (NTN, \textit{Non-Terrestrial Networks}): satélites en órbita baja y plataformas
 estratosféricas (HAPS), que son de especial relevancia para escenarios tácticos en zonas
-sin infraestructura fija \cite{3gpp_rel17_2022}.
+sin infraestructura fija~\cite{3gpp_rel17_2022}.
 
 \paragraph{Escenarios de uso y KPIs.} El estándar IMT-2020 de la ITU-R agrupa los servicios
-5G en tres familias: eMBB (\textit{enhanced Mobile Broadband}, pico $> 20$~Gbps en DL),
-URLLC (latencia < 1~ms, disponibilidad 99,999~\%) y mMTC (\textit{massive Machine-Type
-Communications}, 10$^6$ dispositivos/km$^2$). Las métricas de calidad de señal en la
+5G en tres familias: eMBB (\textit{enhanced Mobile Broadband}), URLLC
+(\textit{Ultra-Reliable Low-Latency Communications}) y mMTC (\textit{massive Machine-Type
+Communications}). Las métricas de calidad de señal en la
 interfaz radio más habituales son el RSRP (\textit{Reference Signal Received Power})
-definido en 3GPP TS 38.215 \cite{3gpp_ts38215_2022} y el RSRQ (\textit{Reference Signal
+definido en 3GPP TS 38.215~\cite{3gpp_ts38215_2022} y el RSRQ (\textit{Reference Signal
 Received Quality}). TS 38.133,
 apartado~10.1.6, especifica el mapeo de mediciones RSRP a valores de informe
 \cite{etsi_ts138133_v153400_2026}; ese mapeo no define categorías universales de calidad
@@ -58,30 +58,26 @@ propios del prototipo, no umbrales normativos de calidad.
 \label{sec:burbujas}
 % ============================================================
 
-Una red táctica 5G es una celda temporal de cobertura reducida que se despliega en minutos
-sobre un vehículo, un \textit{flycase} portátil o un dron, pensada para escenarios de
-emergencia, operaciones militares o eventos masivos sin cobertura comercial suficiente.
-El operador del despliegue controla completamente la core y el acceso radio, lo que elimina
-la dependencia de la red comercial y permite priorizar el tráfico de misión crítica
-\cite{camp2020tactical5g}.
+En esta memoria se denomina red táctica 5G, o burbuja 5G, a una celda temporal de
+cobertura reducida que se transporta en un vehículo o en equipos portátiles y se despliega
+en escenarios de emergencia, operaciones militares o eventos sin cobertura comercial
+suficiente. Al llevar consigo el núcleo y el acceso radio, puede funcionar como red no
+pública, una modalidad que 3GPP incorporó en la Release~16~\cite{3gpp_rel16_2020}, sin
+depender de la red de un operador comercial.
 
-Las soluciones comerciales más extendidas en el mercado de defensa y protección civil
-incluyen la \textit{Mobile Edge Computing Box} de Ericsson (basada en gNodeB de
-interior con core 5G integrada en un rack de 19"), la plataforma de Huawei para
-redes privadas 5G y el sistema TAC-5G de L3Harris. En España, el programa RAPAZ del
-Ejército de Tierra explora el uso de burbujas 4G/5G privadas sobre vehículos tácticos
-ligeros. Todos estos sistemas enfrentan el mismo problema: sin una herramienta de
-planificación rápida y precisa, el operador táctico no puede estimar la cobertura antes
-de posicionar la antena.
+Las redes privadas y los sistemas de comunicaciones desplegables abarcan productos y
+configuraciones heterogéneos. Esta memoria no compara plataformas comerciales, su
+rendimiento ni su adecuación operativa: el prototipo se limita a una antena y a
+simulaciones que no se han contrastado con medidas de campo.
 
 % ============================================================
 \section{Modelos de propagación radioeléctrica}
 \label{sec:propagacion}
 % ============================================================
 
-La selección del modelo de propagación es la decisión técnica de mayor impacto en la
-precisión de cualquier herramienta de planificación de cobertura. A continuación
-revisamos los modelos más relevantes para el rango FR1 (sub-6 GHz).
+El modelo de propagación es uno de los factores que más condicionan la precisión de una
+herramienta de planificación de cobertura, junto con la calidad de los datos de terreno. A continuación
+se revisan los modelos más relevantes para el rango FR1 (sub-6 GHz).
 
 \subsection{Pérdidas en el espacio libre (FSPL)}
 \label{subsec:fspl}
@@ -92,6 +88,7 @@ las hipótesis de trayecto despejado y propagación en campo lejano. La fórmula
 \begin{equation}
 \text{FSPL}~[\text{dB}] = 20\log_{10}(d) + 20\log_{10}(f_c) + 20\log_{10}\!\left(\frac{4\pi}{c}\right)
 \label{eq:fspl_cap2}
+\listaecuacion{Pérdidas de propagación en espacio libre (FSPL)}
 \end{equation}
 
 donde $d$ es la distancia en metros, $f_c$ la frecuencia en Hz y $c$ la velocidad de la
@@ -104,61 +101,61 @@ modificar el balance de propagación.
 \subsection{Modelos Okumura-Hata y COST-231}
 \label{subsec:hata}
 
-El modelo de Okumura \cite{okumura1968field} fue el primer modelo empírico de gran
+El modelo de Okumura~\cite{okumura1968field} fue el primer modelo empírico de gran
 aceptación para redes celulares. Se construyó a partir de extensas campañas de medida en
-Tokio a 200--1920~MHz. Hata \cite{hata1980empirical} lo transformó en ecuaciones analíticas
-cerradas, válidas para 150--1500~MHz, que se convirtieron en la norma ITU-R P.529.
+Tokio a 200--1920~MHz. Hata~\cite{hata1980empirical} lo transformó en ecuaciones analíticas
+cerradas, válidas para 150--1500~MHz, que sirvieron de base a la Recomendación ITU-R P.529.
 
 El proyecto COST-231 extendió el modelo de Hata hasta los 2000~MHz para dar cobertura a
-la banda GSM-1800 y UMTS, añadiendo la constante $C_m$ que diferencia el entorno urbano
-grande ($C_m = 3$~dB) del medio \cite{cost231finalreport1999}. La expresión resultante
-(ecuación \ref{eq:cost231} del capítulo de implementación) es rápida y no requiere datos
-de terreno, lo que la hizo habitual en la planificación de redes 2G/3G. Su rango de
-aplicación documentado llega hasta 2~GHz; por ello, no se toma su extrapolación a 3,5~GHz
+las bandas de GSM-1800 y UMTS, y añadió la constante $C_m$, que vale 0~dB en ciudades
+medianas y zonas suburbanas y 3~dB en centros metropolitanos~\cite{cost231finalreport1999}.
+La expresión resultante (Ecuación~\eqref{eq:cost231} del capítulo de implementación) es
+rápida y no requiere datos de terreno, lo que la hizo habitual en la planificación de redes
+2G/3G. Su rango de aplicación documentado es de 1500 a 2000~MHz; por ello, no se toma su extrapolación a 3,5~GHz
 como una predicción validada ni se atribuye a dicha extrapolación un error típico sin una
 fuente experimental y un escenario comparables.
 
 \subsection{Modelo Longley-Rice (ITM)}
 \label{subsec:longleyrice}
 
-El \textit{Irregular Terrain Model} (ITM), desarrollado por Longley y Rice en 1968 en
-el ITS de la NTIA (Boulder, Colorado) \cite{longley1968transmission}, es el único de los
-modelos considerados que calcula las pérdidas a partir del perfil de elevación real del
-terreno entre TX y RX. Para cada enlace, el modelo obtiene el perfil de alturas con el
-mismo paso que la cuadrícula de receptores, lo somete a un análisis de difracción múltiple
-(método de Fresnel extendido) y estima la contribución de la troposfera a través del
-parámetro de irregularidad del terreno $\Delta h$. El rango de validez es 20~MHz a
-20~GHz, lo que lo hace directamente aplicable a la banda n78 (3,5~GHz).
+El \textit{Irregular Terrain Model} (ITM) fue desarrollado por Longley y Rice en el
+Institute for Telecommunication Sciences (ITS), hoy dependiente de la NTIA, en Boulder
+(Colorado)~\cite{longley1968transmission}. De los modelos considerados, es el único que
+calcula las pérdidas a partir del perfil de elevación del terreno entre TX y RX. Con ese
+perfil estima parámetros geométricos del enlace, como los horizontes radioeléctricos y la
+irregularidad del terreno $\Delta h$, y combina tres regiones de cálculo según la
+distancia: visibilidad directa (con un modelo de dos rayos), difracción sobre el horizonte
+y dispersión troposférica para los trayectos más largos. Su rango de aplicación es de
+20~MHz a 20~GHz, por lo que cubre la banda n78 (3,5~GHz).
 
-A diferencia de los modelos estocásticos de 3GPP, el ITM es determinista: dado el mismo
-perfil de terreno, dos simulaciones producen el mismo resultado. Esto es una ventaja para
-la planificación táctica, donde el operador necesita saber con certeza si un punto concreto
-del mapa tendrá cobertura, no solo la media estadística de la zona.
+El resultado del ITM no es un valor exacto, sino una pérdida mediana acompañada de su
+variabilidad estadística en el tiempo, en las ubicaciones y entre situaciones. Para un
+mismo perfil y unos mismos percentiles, el cálculo es reproducible, lo que resulta útil para
+comparar emplazamientos, pero no garantiza que un punto concreto tenga cobertura.
 
-El ITM fue revisado y validado en el informe NTIA 82-100 \cite{hufford1982guide} y sigue
-siendo la referencia del gobierno federal de Estados Unidos para análisis de interferencias
-(FCC 47 CFR Part 73). En MATLAB está disponible a partir de R2019b mediante
-\texttt{propagationModel('longley-rice')} dentro del \textit{Communications Toolbox}.
+Hufford et al. documentan el algoritmo y su aplicación en el informe NTIA 82-100
+\cite{hufford1982guide}. En MATLAB está disponible mediante
+\texttt{propagationModel('longley-rice')}, dentro del \textit{Communications Toolbox}.
 
 \subsection{3GPP TR 38.901}
 \label{subsec:tr38901}
 
-El informe técnico 3GPP TR 38.901 \cite{3gpp_tr38901_2022} define los modelos de canal
-estocástico para 5G NR en el rango 0,5--100~GHz. A diferencia de los modelos anteriores,
-no produce una pérdida de trayecto única sino una realización estadística de canal completa,
-con \textit{clusters} de \textit{rays} caracterizados por su retardo, ángulo de salida y
-llegada y amplitud. Los escenarios definidos son UMi (\textit{Urban Micro}), UMa
+El informe técnico 3GPP TR 38.901~\cite{3gpp_tr38901_2022} define los modelos de canal
+para 5G NR en el rango 0,5--100~GHz. Para cada escenario incluye fórmulas de pérdidas de
+trayecto con y sin visibilidad directa, un desvanecimiento lento (\textit{shadow fading})
+estadístico y un modelo estocástico de canal con \textit{clusters} de rayos
+caracterizados por su retardo, sus ángulos de salida y llegada y su potencia. Los escenarios definidos son UMi (\textit{Urban Micro}), UMa
 (\textit{Urban Macro}), RMa (\textit{Rural Macro}) y \textit{Indoor Hotspot}.
 
 El modelo de canal de TR~38.901 no se utiliza en este TFG como motor de propagación ni
 como método de validación. Se incluye como referencia del modelado de canal estocástico
 para 5G NR; las magnitudes de medida de potencia de referencia se especifican en
-3GPP TS~38.215 \cite{3gpp_ts38215_2022}.
+3GPP TS~38.215~\cite{3gpp_ts38215_2022}.
 
 \subsection{Comparativa de modelos}
 \label{subsec:comparativa_modelos}
 
-El Cuadro~\ref{tab:comparativa_modelos} sintetiza las características principales de los
+La Tabla~\ref{tab:comparativa_modelos} sintetiza las características principales de los
 cuatro modelos presentados en esta sección. Longley--Rice se utiliza como referencia
 MATLAB, mientras que FSPL forma parte del motor Java bajo demanda.
 
@@ -172,11 +169,11 @@ MATLAB, mientras que FSPL forma parte del motor Java bajo demanda.
 \textbf{Criterio} & \textbf{FSPL} & \textbf{COST-231} & \textbf{Longley-Rice} & \textbf{TR 38.901} \\
 \hline
 Rango de frecuencia      & Cualquiera     & 1,5--2 GHz       & 20 MHz--20 GHz       & 0,5--100 GHz \\
-Rango de distancia       & Cualquiera     & 1--20 km         & 1--2000 km           & $<$5 km \\
+Rango de distancia       & Cualquiera     & 1--20 km         & 1--2000 km           & Hasta 5--10 km según escenario \\
 Perfil de terreno       & No             & No               & Sí                   & No \\
-Tipo de resultado        & Determinista   & Determinista     & Determinista         & Estocástico \\
+Tipo de resultado        & Determinista   & Mediana empírica & Mediana y variabilidad & Estadístico \\
 Coste computacional      & Mínimo         & Bajo             & Medio                & Alto \\
-Uso en este TFG          & Componente Java & Fallback MATLAB & \textbf{Referencia MATLAB} & Contexto \\
+Uso en este TFG          & Componente Java & Respaldo MATLAB & \textbf{Referencia MATLAB} & Contexto \\
 \hline
 \end{tabularx}
 \end{table}
@@ -187,45 +184,52 @@ perfil local del terreno y no es equivalente a Longley--Rice; la comparación ob
 entre ambos motores se documenta en el Capítulo~\ref{cap:capitulo5}.
 
 % ============================================================
+\section{Fuentes de datos topográficos}
+\label{sec:topografia}
+% ============================================================
+
+Los modelos que tienen en cuenta el terreno, como Longley--Rice o el cálculo de difracción
+de Deygout, necesitan un modelo digital de elevaciones (MDE) que proporcione la cota en
+cualquier punto del trayecto. Para estudios de cobertura a escala regional se usan sobre
+todo dos conjuntos de datos globales y gratuitos.
+
+\paragraph{SRTM.} La \textit{Shuttle Radar Topography Mission} se realizó a bordo del
+transbordador Endeavour en febrero de 2000. Mediante interferometría radar en banda C,
+obtuvo la elevación de la superficie terrestre entre 60°~N y 56°~S
+\cite{srtm_farr_2007}. Sus productos se distribuyen con resoluciones de un segundo de arco
+(unos 30~m en el ecuador) y tres segundos de arco (unos 90~m); la especificación de la
+misión fijaba una exactitud vertical absoluta de 16~m al 90~\%. El producto global de un
+segundo de arco puede descargarse del USGS~\cite{usgs_srtm1_metadata}.
+
+\paragraph{ASTER GDEM.} El \textit{ASTER Global Digital Elevation Model} se obtiene por
+estereoscopía óptica a partir de las imágenes del sensor ASTER del satélite Terra. Su
+versión~3, publicada en 2019, tiene una resolución de un segundo de arco y cubre entre
+83°~N y 83°~S~\cite{aster_gdem_v3}. Al ser un producto óptico, sus datos pueden verse
+afectados por la nubosidad en algunas zonas.
+
+Ambos conjuntos son modelos digitales de superficie: en zonas con vegetación densa o
+edificios, la cota puede incluir parte de su altura en lugar de la del suelo. Este TFG usa
+una tesela en formato GeoTIFF de un segundo de arco, cuya descripción y limitaciones se
+recogen en el Capítulo~\ref{cap:capitulo5}. Los escenarios MATLAB de referencia, en cambio,
+usaron el terreno global predeterminado de la herramienta, que sus metadatos etiquetan como
+\texttt{SRTM\_90m\_global}.
+% ============================================================
 \section{Herramientas de planificación radioeléctrica}
 \label{sec:herramientas}
 % ============================================================
 
-Existen varias herramientas de planificación de cobertura en el mercado. Las evaluamos
+Existen varias herramientas de planificación de cobertura en el mercado. Se revisan
 desde la perspectiva de su adecuación a un despliegue táctico, considerando su modelo de
 licencia, los motores de propagación, la disponibilidad de datos de terreno y las opciones
 de integración. No se dispone de un ensayo homogéneo de rendimiento entre ellas.
 
-\paragraph{Xirio Online.} Plataforma SaaS española de INDRA que ofrece cálculo de
-cobertura por \textit{ray-tracing} y modelos estadísticos sobre cartografía. Su acceso
-comercial está sujeto a las modalidades y condiciones vigentes del proveedor, por lo que
-no se asigna aquí un precio anual no contrastado. Las características de integración y
-rendimiento deben verificarse para la modalidad concreta contratada \cite{xirio2024}.
+\paragraph{Herramientas comerciales y abiertas.} Xirio Online~\cite{xirio2024},
+Atoll~\cite{atoll}, SPLAT!~\cite{splat2011} y CloudRF~\cite{cloudrf2024} son ejemplos de herramientas de planificación radioeléctrica con modelos de distribución
+y capacidades diferentes. Esta revisión no es un ensayo comparativo: no se verifican
+precios, límites de uso, motores disponibles por modalidad, rendimiento ni funcionamiento
+sin conexión. Por ello, no se extraen conclusiones de superioridad o idoneidad operativa.
 
-\paragraph{Atoll (Forsk).} Herramienta de escritorio y de red que soporta LTE, 5G NR y
-Wi-Fi. Es el estándar de facto en los departamentos de ingeniería de los operadores europeos.
-Gestiona propagación con modelos SPM (\textit{Standard Propagation Model}), Longley-Rice y
-\textit{ray-tracing}. El coste de licencia (decenas de miles de euros por sede) y la
-dependencia de Windows la hacen inviable para un TFG.
-
-\paragraph{SPLAT!} Herramienta de código abierto para Linux desarrollada por John
-Magliacane (KD2BD) \cite{splat2011}, que aplica el modelo Longley-Rice sobre ficheros de
-terreno SRTM. Permite calcular curvas de cobertura y enlaces punto a punto con resolución
-de 1 arco-segundo (30~m). Su interfaz de línea de comandos es sencilla pero no ofrece
-visualización interactiva ni exportación JSON directa, lo que dificulta su integración en
-un pipeline moderno.
-
-\paragraph{CloudRF.} Servicio \textit{freemium} web que expone el motor SPLAT!/ITM a
-través de una API REST y un \textit{front-end} de mapa. La capa gratuita permite
-10~cálculos/día con resolución degradada; la versión de pago soporta alta resolución y
-\textit{bulk jobs}. La dependencia de conectividad con los servidores del proveedor la
-descarta para uso táctico en zonas sin acceso a internet \cite{cloudrf2024}.
-
-\paragraph{RadioMobile.} Herramienta gratuita de Roger Coude (VE2DBE) para Windows,
-orientada a radioaficionados y emergencias. Usa modelos ITM e ITU-R P.370. Su interfaz
-ha quedado obsoleta y carece de soporte para 5G NR.
-
-\subparagraph{Gap identificado.} El prototipo de este TFG combina la consulta de escenarios MATLAB precalculados con una
+\paragraph{Necesidad identificada.} El prototipo de este TFG combina la consulta de escenarios MATLAB precalculados con una
 simulación interactiva bajo demanda en Java, mediante una API REST y una interfaz web. La
 generación de una nueva predicción en la aplicación no requiere MATLAB; este sí sigue siendo
 necesario para reproducir los escenarios de referencia y ejecutar el motor Longley--Rice
@@ -240,44 +244,50 @@ se presenta como una alternativa operacional completa a las herramientas de plan
 % ============================================================
 
 El concepto de \textit{digital twin} (gemelo digital) se asocia a los trabajos de Michael
-Grieves sobre gestión del ciclo de vida del producto (PLM). La formulación se presentó
-originalmente en 2002 y la fuente citada aquí es una publicación posterior de 2014
-\cite{grieves2014digital}. El concepto relaciona un sistema físico con su representación
+Grieves sobre gestión del ciclo de vida del producto (PLM), que lo describe en un libro
+blanco de 2014~\cite{grieves2014digital}. El concepto relaciona un sistema físico con su representación
 virtual y admite distintos grados de intercambio y sincronización de datos. Una réplica
 virtual puede servir para describir el sistema, explorar escenarios y, cuando se alimenta
 con medidas, contrastar y ajustar sus predicciones.
 
-Fuller et al. \cite{fuller2020digital} revisan tecnologías y retos de los gemelos digitales
-y describen tres tipos según su capacidad:
+La Figura~\ref{fig:gemelo_conceptual} resume este concepto general: los datos del sistema
+físico alimentan el modelo digital y sus simulaciones, cuyos resultados se visualizan y
+pueden orientar una realimentación hacia la entidad física. Es un esquema conceptual, no
+una descripción de las capacidades implementadas en este TFG.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figs/gemelo_digital_conceptual.pdf}
+\caption{Ciclo conceptual de un gemelo digital con adquisición de datos y realimentación. Fuente: elaboración propia.}
+\label{fig:gemelo_conceptual}
+\end{figure}
+
+Fuller et al.~\cite{fuller2020digital} revisan las tecnologías y los retos de los gemelos
+digitales y, siguiendo trabajos anteriores, distinguen tres niveles según cómo fluyen los
+datos entre el objeto físico y su representación:
 \begin{itemize}
-  \item \textbf{Descriptivo}: réplica estática del sistema en un instante dado
-    (modelo CAD, plano de planta).
-  \item \textbf{Predictivo}: incluye un modelo que permite estimar el comportamiento
-    futuro, por ejemplo, mediante simulación electromagnética.
-  \item \textbf{Prescriptivo}: cierra el bucle entre simulación y actuación, de forma
-    que el gemelo propone (o ejecuta) acciones sobre el sistema real para alcanzar un
-    objetivo definido.
+  \item \textbf{Modelo digital}: la representación virtual no intercambia datos de forma
+    automática con el objeto físico; cualquier actualización es manual.
+  \item \textbf{Sombra digital}: los datos fluyen automáticamente del objeto físico al
+    modelo, pero no en sentido contrario.
+  \item \textbf{Gemelo digital}: el flujo es automático en ambos sentidos, de modo que los
+    cambios en el objeto físico se reflejan en el modelo y las decisiones del modelo pueden
+    actuar sobre el objeto.
 \end{itemize}
 
-En el ámbito de las telecomunicaciones, los gemelos digitales han encontrado aplicación en
-dos frentes principales. En la \textbf{optimización de redes}: operadores como Ericsson y
-Nokia han presentado plataformas de gemelo digital de red que agregan trazas de OSS/BSS y
-KPIs de celda para detectar anomalías y sugerir resintonizaciones automáticas de parámetros
-RAN \cite{itu2021dt_networks}. En la \textbf{planificación de despliegue}: grupos de
-investigación como el de la Universidad de Oulu han propuesto gemelos digitales de zona
-urbana para seleccionar emplazamientos de small cells con validación antes del despliegue
-físico.
+En el ámbito de las telecomunicaciones, la Recomendación ITU-T Y.3090 define requisitos y
+una arquitectura de referencia para las redes de gemelo digital~\cite{itu2021dt_networks}.
+La referencia no se utiliza aquí para atribuir capacidades concretas a proveedores ni para
+afirmar resultados de validación de despliegues.
 
-Para describir la madurez de este proyecto se distinguen tres hitos inspirados en la
-clasificación de Fuller et al. El nivel \textbf{descriptivo}, implementado, representa los
-escenarios MATLAB precalculados mediante metadatos y mapas de RSRP. El nivel
-\textbf{predictivo interactivo}, también implementado en alcance inicial, permite variar
-parámetros desde la interfaz y solicitar una nueva predicción al motor Java mediante la API;
-este motor utiliza FSPL más difracción de Deygout sobre el terreno local y no es equivalente
-a Longley--Rice. La calibración con observaciones compatibles y la recomendación de
-emplazamientos se han ensayado con datos sintéticos como apoyos a la planificación.
-Esto no demuestra un gemelo calibrado y sincronizado con una burbuja física: el
-prototipo no recibe medidas de equipos desplegados ni actúa automáticamente sobre ellos.
+Según esta clasificación, el prototipo de este TFG es todavía un \textbf{modelo digital}:
+representa escenarios de cobertura y permite variar parámetros y solicitar nuevas
+predicciones al motor Java, pero ningún dato fluye automáticamente desde una burbuja
+física. La calibración con observaciones importadas a mano, ensayada con datos sintéticos,
+es un primer paso hacia una sombra digital; alcanzarla exigiría recibir de forma automática
+medidas de los equipos desplegados, y el gemelo digital completo requeriría además actuar
+sobre ellos. En esta memoria se emplea el término «gemelo digital» para el objetivo del
+proyecto, entendiendo que la versión actual cubre el primer nivel.
 
 % ============================================================
 \section{Trabajos relacionados}
@@ -286,26 +296,20 @@ prototipo no recibe medidas de equipos desplegados ni actúa automáticamente so
 
 Varios grupos académicos han abordado problemas parcialmente solapados con el de este TFG.
 
-Nguyen et al. \cite{nguyen2021digital} proponen un gemelo digital de red 5G basado en
-simulación de canal con NS-3, con enfoque en la optimización de \textit{beamforming}
-masivo (mMIMO). Su plataforma es muy precisa en entornos estáticos conocidos pero no
-aborda el problema de la planificación rápida sobre terreno desconocido.
+Nguyen et al.~\cite{nguyen2021digital} proponen una arquitectura conceptual de gemelo
+digital para redes 5G y posteriores, con una capa física, una capa de gemelo que combina
+modelos y datos de la red, y una capa de aplicaciones, y discuten sus retos de
+implementación. Su enfoque es el de una red completa en operación, no la planificación de
+cobertura de un único nodo desplegable.
 
-Alraih et al. \cite{alraih2022survey} realizan una revisión de modelos de propagación para
-bandas superiores a 6~GHz (\textit{millimeter-wave}) relevantes para 5G y mmWave. Si bien
-este TFG se centra en FR1 (sub-6~GHz), algunos de sus resultados sobre la sensibilidad del
-error de predicción al modelo elegido son directamente aplicables.
+Alraih et al.~\cite{alraih2022survey} analizan requisitos y consideraciones de las
+comunicaciones móviles 6G. El artículo no se caracteriza en esta memoria como una revisión
+de propagación mmWave ni se extrapolan sus resultados al prototipo FR1.
 
-En el ámbito de herramientas abiertas, Gast et al. describen el uso de SPLAT! para
-planificación de redes de emergencia 802.11 sobre SRTM y validan el modelo frente a
-medidas GPS en campo \cite{gast2005wifi}. Su metodología de validación (RMSE de RSSI
-frente a distancia) es la referencia directa para el protocolo de validación experimental
-del modelo propuesto en este TFG (Cap.~\ref{cap:capitulo5}).
-
-\paragraph{Diferenciación de este TFG.} Frente a los trabajos anteriores, la contribución
-de este proyecto combina cuatro elementos que no aparecen juntos en la literatura revisada:
-(1)~integración del modelo Longley-Rice con escenarios cuyos metadatos declaran
-\texttt{SRTM\_90m\_global}; (2)~API REST Spring Boot como capa de servicio; (3)~visualización
-Angular con heatmap interactivo y selección de punto en el mapa; y (4)~foco explícito en
-el escenario de burbuja táctica desplegable, con especial atención a la usabilidad del
-operador en campo. El código es abierto y reproducible bajo licencia MIT.
+\paragraph{Diferenciación de este TFG.} Frente a los trabajos anteriores, este TFG
+combina escenarios de referencia MATLAB, predicciones Java bajo demanda y visualización
+web de la cobertura de un nodo desplegable. Esta observación describe el alcance de la revisión
+realizada, no una afirmación exhaustiva de novedad. El prototipo no se ha evaluado con
+operadores en campo. El repositorio público no contiene una licencia de código; su
+publicación no concede por sí sola derechos de reutilización. La decisión de licencia
+sigue pendiente.

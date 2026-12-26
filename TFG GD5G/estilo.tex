@@ -1,35 +1,39 @@
-% Retoca las líneas marcadas con TODO según las necesidades
-
 \usepackage[spanish,es-tabla]{babel}
+\usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
+\usepackage{lmodern}
 \usepackage{amsmath}
+\usepackage{tikz}
+\usetikzlibrary{babel}
 \usepackage{geometry}
 \usepackage{array}
 \usepackage{booktabs}
 \usepackage{tabularx}
 \usepackage{ltablex}  % tabularx + longtable
-\usepackage{makeidx}
 \usepackage{url}
 \usepackage{graphicx}
 \usepackage[table,dvipsnames]{xcolor}
 \usepackage{caption}
-\usepackage[printonlyused,withpage]{acronym}
+\usepackage[nohyperlinks]{acronym}
+\usepackage{cite}
 \usepackage{hyphenat}
 \usepackage{a4wide}
 \usepackage[normalsize]{subfigure}
 \usepackage{float}
 \usepackage{titlesec}
+\usepackage{needspace}
 \usepackage[export]{adjustbox}
 \usepackage[Lenny]{fncychap}
 \usepackage{listings}
 \usepackage{eurosym}
-\usepackage{hyperref} % TODO: añade la opción hidelinks para imprimirlo
+\usepackage[hidelinks]{hyperref}
 
-% Para que no parta las palabras
-\pretolerance=10000
+\tolerance=10000
+% Espacio adicional entre párrafos (instrucciones del tutor, punto 2.15).
+\setlength{\parskip}{6pt plus 2pt minus 1pt}
 
 \newcommand{\bigrule}{\titlerule[0.5mm]} \titleformat{\chapter}[display]
-{\bfseries\Huge}
+{\bfseries\Huge\hyphenpenalty=10000\exhyphenpenalty=10000}
 {%
 \titlerule
 \filright
@@ -39,7 +43,25 @@
 {0mm}
 {\filright}
 [\vspace{0.5mm} \bigrule]
-\geometry{a4paper, left=3.5cm, right=2cm, top=3cm, bottom=2cm, headsep=1.5cm}
+\titlespacing*{\chapter}{0pt}{-12pt}{24pt}
+
+% Títulos sin palabras partidas y sin quedar aislados al final de una página.
+\newcommand{\sinpartir}{\raggedright\hyphenpenalty=10000\exhyphenpenalty=10000}
+\titleformat{\section}{\needspace{6\baselineskip}\normalfont\Large\bfseries\sinpartir}{\thesection}{1em}{}
+\titleformat{\subsection}{\needspace{5\baselineskip}\normalfont\large\bfseries\sinpartir}{\thesubsection}{1em}{}
+\titleformat{\subsubsection}{\needspace{4\baselineskip}\normalfont\normalsize\bfseries\sinpartir}{\thesubsubsection}{1em}{}
+\titleformat{\paragraph}[runin]{\needspace{3\baselineskip}\normalfont\normalsize\bfseries}{\theparagraph}{1em}{}
+\makeatletter
+\let\tfg@tableofcontents\tableofcontents
+\renewcommand{\tableofcontents}{\begingroup\hyphenpenalty=10000\exhyphenpenalty=10000\tfg@tableofcontents\endgroup}
+\let\tfg@listoffigures\listoffigures
+\renewcommand{\listoffigures}{\begingroup\hyphenpenalty=10000\exhyphenpenalty=10000\tfg@listoffigures\endgroup}
+\let\tfg@listoftables\listoftables
+\renewcommand{\listoftables}{\begingroup\hyphenpenalty=10000\exhyphenpenalty=10000\tfg@listoftables\endgroup}
+\makeatother
+
+% Márgenes de 2,5 cm, según el formato orientativo del Reglamento de TFG de la EIF.
+\geometry{a4paper, left=2.5cm, right=2.5cm, top=2.5cm, bottom=2.5cm, headsep=0.8cm, includehead=false}
 
 % Colores para listados de código
 \definecolor{code_green}{rgb}{0,0.6,0}
@@ -129,14 +151,10 @@
 \DeclareCaptionType{code}[Código][Listado de códigos]
 \DeclareCaptionType{myequation}[Ecuación][Listado de ecuaciones]
 
-% Reglas de separación silábica
-\hyphenation{fuer-tes}
-\hyphenation{mul-ti-ca-pa}
-\hyphenation{res-pues-ta}
-\hyphenation{di-fe-ren-tes}
-\hyphenation{de-sa-rro-lla-dos}
-\hyphenation{re-pre-sen-tan-do}
-\hyphenation{co-be-rtu-ra}
-\hyphenation{pla-ni-fi-ca-cion}
-\hyphenation{vi-sua-li-za-cion}
-\hyphenation{des-pleg-a-bles}
+% Registra la ecuación numerada actual en el listado de ecuaciones.
+% Usar dentro del entorno equation, junto a \label.
+\makeatletter
+\newcommand{\listaecuacion}[1]{%
+  \addcontentsline{\ext@myequation}{myequation}%
+    {\protect\numberline{\theequation}{\ignorespaces #1}}}
+\makeatother

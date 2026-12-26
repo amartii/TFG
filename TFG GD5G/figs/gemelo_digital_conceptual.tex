@@ -1,0 +1,34 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\begin{document}
+\begin{tikzpicture}[
+  stage/.style={
+    draw=black!75,
+    rounded corners=2pt,
+    fill=blue!5,
+    text width=2.45cm,
+    minimum height=1.35cm,
+    align=center,
+    inner sep=4pt,
+    font=\sffamily\small
+  },
+  flow/.style={-{Latex[length=2mm]}, thick, draw=black!75},
+  feedback/.style={-{Latex[length=2mm]}, thick, dashed, draw=black!75}
+]
+  \node[stage] (physical) {Entidad física\\sistema real};
+  \node[stage, right=8mm of physical] (data) {Sensores y datos\\observaciones};
+  \node[stage, right=8mm of data] (model) {Modelo digital\\estado y parámetros};
+  \node[stage, right=8mm of model] (simulation) {Simulación\\predicción};
+  \node[stage, right=8mm of simulation] (visual) {Visualización\\análisis};
+
+  \draw[flow] (physical) -- (data);
+  \draw[flow] (data) -- (model);
+  \draw[flow] (model) -- (simulation);
+  \draw[flow] (simulation) -- (visual);
+  \draw[feedback] (visual.south) -- ++(0,-11mm) -|
+    node[pos=.55,below,font=\scriptsize,align=center] {realimentación\\o actuación} (physical.south);
+\end{tikzpicture}
+\end{document}

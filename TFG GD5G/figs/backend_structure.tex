@@ -1,0 +1,57 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc}
+\begin{document}
+\begin{tikzpicture}[
+  package/.style={
+    draw=black!75,
+    rounded corners=2pt,
+    fill=blue!5,
+    text width=12.4cm,
+    align=left,
+    inner sep=6pt,
+    font=\sffamily\small
+  },
+  data/.style={
+    draw=black!75,
+    rounded corners=2pt,
+    fill=gray!7,
+    text width=5.1cm,
+    minimum height=1.0cm,
+    align=center,
+    inner sep=5pt,
+    font=\sffamily\small
+  },
+  flow/.style={-{Latex[length=2mm]}, thick, draw=black!75}
+]
+  \node[package] (controllers) {
+    \textbf{\texttt{controller/}}\\
+    \texttt{SimulationController} \quad \texttt{TerrainController}\\
+    \texttt{CalibrationController} \quad \texttt{RecommendationController}\\
+    \texttt{LinkProfileController}
+  };
+  \node[package, below=8mm of controllers] (services) {
+    \textbf{\texttt{service/}}\\
+    \texttt{SimulationService} (consulta/listado) \quad
+    \texttt{SimulationCreationService} (nueva salida)\\
+    \texttt{PropagationEngine} (FSPL+Deygout) \quad
+    \texttt{GeoTiffElevationModel} / \texttt{ElevationProvider}\\
+    \texttt{CalibrationService} \quad \texttt{RecommendationService} \quad
+    \texttt{LinkProfileService}
+  };
+  \node[data] (json) at ([xshift=-31mm,yshift=-18mm]services.south) {
+    Persistencia en ficheros JSON\\
+    \texttt{simulations.data-dir}; sin base de datos
+  };
+  \node[data] (terrain) at ([xshift=31mm,yshift=-18mm]services.south) {
+    Raster de elevación local\\
+    \texttt{terrain.srtm-path}
+  };
+
+  \draw[flow] (controllers) -- (services);
+  \draw[flow] (services.south west) to[out=-120,in=90] (json.north east);
+  \draw[flow] (services.south east) to[out=-60,in=90] (terrain.north west);
+\end{tikzpicture}
+\end{document}
