@@ -3,29 +3,31 @@
 \label{cap:capitulo1}
 \setcounter{page}{1}
 
-\paragraph{Estado preliminar de esta revisión.}
-Esta revisión conserva la estructura de la memoria v5 e incorpora los avances
-locales descritos en la Sección~\ref{sec:avances_posteriores}. El alcance principal
-es una antena y la evaluación de su cobertura; la integración final del frontend
-y el backend reorganizados requiere nuevas comprobaciones. El PDF v5 permanece intacto.
-
 \section{Contexto y Motivación}
 \label{sec:contexto}
 
-La evolución de las redes de comunicaciones móviles ha experimentado un desarrollo exponencial en las últimas décadas. Desde la introducción de los sistemas de tercera generación (3G) que permitieron la transmisión de datos a velocidades moderadas, hasta el despliegue masivo de las redes LTE/4G que consolidaron el acceso a Internet móvil de banda ancha, el sector de las telecomunicaciones ha buscado constantemente satisfacer las crecientes demandas de conectividad de la sociedad moderna. La llegada de la quinta generación de redes móviles (5G), estandarizada por el \textit{3rd Generation Partnership Project} (3GPP) a partir de su Release 15~\cite{3gpp_rel15_2018}, representa un salto cualitativo que va más allá del incremento de velocidad de transmisión. La tecnología 5G New Radio (NR) introduce capacidades fundamentales como ultra-baja latencia, soporte masivo de dispositivos IoT y arquitecturas de red flexibles basadas en virtualización, características que abren el camino hacia aplicaciones críticas en sectores como la salud, la industria 4.0, el transporte autónomo y las comunicaciones de emergencia.
+Las redes de comunicaciones móviles han evolucionado con rapidez en las últimas décadas. Desde la introducción de los sistemas de tercera generación (3G) que permitieron la transmisión de datos a velocidades moderadas, hasta el despliegue masivo de las redes LTE/4G que consolidaron el acceso a Internet móvil de banda ancha, el sector de las telecomunicaciones ha buscado constantemente satisfacer las crecientes demandas de conectividad de la sociedad moderna.
 
-En este contexto, emerge el concepto de \textbf{redes 5G tácticas} o \textbf{burbujas de cobertura 5G desplegables}, entendidas como infraestructuras de comunicación autónomas, portátiles y de rápido despliegue que permiten proporcionar conectividad de alta capacidad en escenarios donde la infraestructura fija es inexistente, ha sido destruida o resulta insuficiente. Estas redes tácticas encuentran aplicación en tres ámbitos principales: (i)~operaciones militares y de defensa, donde se requiere establecer comunicaciones seguras y de alta capacidad en zonas de operaciones remotas; (ii)~escenarios de emergencia y catástrofes naturales, como terremotos, inundaciones o incendios forestales, en los que la infraestructura civil queda inoperativa y es necesario coordinar equipos de rescate, telemetría médica y comunicaciones de emergencia; y (iii)~eventos temporales de gran afluencia, como conciertos, competiciones deportivas internacionales o cumbres políticas, donde la demanda de conectividad supera la capacidad de las redes celulares existentes.
+La llegada de la quinta generación de redes móviles (5G), estandarizada por el \textit{3rd Generation Partnership Project} (3GPP) a partir de su Release 15~\cite{3gpp_rel15_2018}, representa un salto cualitativo que va más allá del incremento de velocidad de transmisión. La tecnología 5G New Radio (NR) introduce capacidades como la muy baja latencia, soporte masivo de dispositivos IoT y arquitecturas de red flexibles basadas en virtualización, características que abren el camino hacia aplicaciones críticas en sectores como la salud, la industria 4.0, el transporte autónomo y las comunicaciones de emergencia.
 
-La planificación eficiente de estas redes tácticas exige una evaluación previa de la cobertura radioeléctrica esperada, considerando factores como la orografía del terreno, la propagación electromagnética en las bandas de frecuencia 5G FR1 (sub-6 GHz), las características de las antenas y la potencia de transmisión. En este punto, cobra especial relevancia el concepto de \textbf{gemelo digital} (\textit{digital twin}): Grieves presentó una formulación temprana en 2002, difundida en la referencia de 2014 citada en esta memoria~\cite{grieves2014digital}, y el concepto se ha extendido a sistemas complejos como las redes de telecomunicaciones~\cite{fuller2020digital}. En este trabajo se plantea una representación virtual acotada para explorar escenarios de cobertura con una antena. El operador selecciona la ubicación en el mapa, solicita el cálculo Java, consulta o compara el resultado y dispone de apoyos de calibración y recomendación. La conexión con una burbuja física y la validación con medidas de campo siguen pendientes.
+En este contexto, emerge el concepto de \textbf{redes 5G tácticas} o \textbf{burbujas de cobertura 5G desplegables}, entendidas como infraestructuras de comunicación autónomas, portátiles y de rápido despliegue que permiten proporcionar conectividad de alta capacidad en escenarios donde la infraestructura fija es inexistente, ha sido destruida o resulta insuficiente.
 
-No obstante, las herramientas comerciales de planificación radioeléctrica suelen ofrecerse bajo condiciones de licencia cuya disponibilidad y coste dependen del producto, la modalidad y el proveedor~\cite{xirio2024,atoll}. Por ello, este trabajo no adopta una cifra única de coste como comparación. El prototipo ofrece una alternativa extensible para consultar escenarios precalculados y solicitar nuevas simulaciones con un motor Java integrado en el backend. MATLAB y sus recursos licenciados siguen siendo necesarios para reproducir los escenarios de referencia y contrastar el motor Java con Longley--Rice.
+Estas redes tácticas encuentran aplicación en tres ámbitos principales: (i)~operaciones militares y de defensa, donde se requiere establecer comunicaciones seguras y de alta capacidad en zonas de operaciones remotas; (ii)~escenarios de emergencia y catástrofes naturales, como terremotos, inundaciones o incendios forestales, en los que la infraestructura civil queda inoperativa y es necesario coordinar equipos de rescate, telemetría médica y comunicaciones de emergencia; y (iii)~eventos temporales de gran afluencia, como conciertos, competiciones deportivas internacionales o cumbres políticas, donde la demanda de conectividad supera la capacidad de las redes celulares existentes.
+
+La planificación eficiente de estas redes tácticas exige una evaluación previa de la cobertura radioeléctrica esperada, considerando factores como la orografía del terreno, la propagación electromagnética en las bandas de frecuencia 5G FR1 (sub-6 GHz), las características de las antenas y la potencia de transmisión.
+
+En este punto cobra especial relevancia el concepto de \textbf{gemelo digital} (\textit{digital twin}): Grieves lo describió en un libro blanco de 2014~\cite{grieves2014digital}, y el concepto se ha extendido a sistemas complejos como las redes de telecomunicaciones~\cite{fuller2020digital,itu2021dt_networks}.
+
+En este trabajo se plantea una representación virtual acotada para explorar escenarios de cobertura con una antena. El operador selecciona la ubicación en el mapa, solicita el cálculo Java, consulta o compara el resultado y dispone de apoyos de calibración y recomendación. La conexión con una burbuja física y la validación con medidas de campo siguen pendientes.
+
+No obstante, las herramientas comerciales de planificación radioeléctrica suelen ofrecerse bajo condiciones de licencia cuya disponibilidad y coste dependen del producto, la modalidad y el proveedor~\cite{xirio2024,atoll}. Por ello, este trabajo no adopta una cifra única de coste como comparación. El prototipo ofrece una alternativa extensible, construida con herramientas de código abierto, para consultar escenarios precalculados y solicitar nuevas simulaciones con un motor Java integrado en el backend. MATLAB solo es necesario para reproducir los escenarios de referencia y contrastar el motor Java con Longley--Rice.
 
 \section{Descripción del Problema}
 \label{sec:problema}
 
-La planificación de la cobertura radioeléctrica en redes móviles 5G constituye una tarea de ingeniería compleja que requiere modelar la propagación de ondas electromagnéticas sobre el terreno. El prototipo combina dos motores con funciones distintas: los escenarios históricos se generaron en MATLAB con Longley--Rice (ITM)~\cite{longley1968transmission}; la simulación bajo demanda del backend Java emplea FSPL más difracción de Deygout sobre un raster de elevación local. Una referencia MATLAB independiente implementa también FSPL+Deygout para contrastar Java con entradas comunes. Ninguna de estas salidas debe confundirse con mediciones de campo.
+La planificación de la cobertura radioeléctrica en redes móviles 5G constituye una tarea de ingeniería compleja que requiere modelar la propagación de ondas electromagnéticas sobre el terreno. El prototipo combina dos motores con funciones distintas: los escenarios históricos se generaron en MATLAB con Longley--Rice (ITM)~\cite{longley1968transmission}; la simulación bajo demanda del backend Java emplea FSPL más difracción de Deygout sobre un raster de elevación local. Un script MATLAB independiente implementa también FSPL+Deygout para contrastar Java con entradas comunes. Ninguna de estas salidas debe confundirse con mediciones de campo.
 
-El problema que motiva este Trabajo de Fin de Grado radica en la necesidad de proporcionar a ingenieros de telecomunicaciones, planificadores de emergencias y equipos de investigación una herramienta de consulta y visualización preliminar de cobertura 5G. Las soluciones comerciales y las herramientas abiertas presentan distintos modelos de licencia, capacidades e interfaces. Este proyecto se centra en servir y visualizar escenarios generados previamente; la interfaz facilita la exploración, pero no sustituye la formación radioeléctrica necesaria para interpretar los resultados.
+El problema que motiva este Trabajo de Fin de Grado radica en la necesidad de proporcionar a ingenieros de telecomunicaciones, planificadores de emergencias y equipos de investigación una herramienta de consulta y visualización preliminar de cobertura 5G. Las soluciones comerciales y las herramientas abiertas presentan distintos modelos de licencia, capacidades e interfaces. Este proyecto se centra en calcular, servir y visualizar escenarios de una antena, tanto generados previamente en MATLAB como calculados bajo demanda; la interfaz facilita la exploración, pero no sustituye la formación radioeléctrica necesaria para interpretar los resultados.
 
 Se identifica, por tanto, la oportunidad de desarrollar un \textbf{prototipo de concepto} (\textit{proof-of-concept}, PoC) que combine escenarios calculados en MATLAB, un motor Java para predicciones bajo demanda, una API REST y una interfaz web de visualización geoespacial. La comparación controlada Java--MATLAB utiliza el mismo algoritmo y perfiles sintéticos, mientras que los escenarios históricos no tienen entradas plenamente homogéneas. Ninguna comparación equivale a validación frente a mediciones reales. La calibración con datos compatibles se ha ensayado de forma sintética, no con medidas de campo.
 
@@ -57,7 +59,7 @@ Estos objetivos específicos definen el alcance técnico del trabajo y establece
 \section{Metodología y Planificación}
 \label{sec:metodologia}
 
-El desarrollo del presente proyecto se aborda mediante una \textbf{metodología iterativa e incremental}, en la que cada componente del sistema (motor de simulación MATLAB, backend Spring Boot, frontend Angular) se desarrolla, prueba e integra de forma progresiva. Este enfoque permite validar continuamente la viabilidad técnica de cada subsistema antes de proceder a la integración final, reduciendo el riesgo de incompatibilidades arquitectónicas y facilitando la detección temprana de errores de diseño.
+El desarrollo del presente proyecto se aborda mediante una \textbf{metodología iterativa e incremental}, en la que cada componente del sistema (motor de simulación MATLAB, backend Spring Boot, frontend Angular) se desarrolla, prueba e integra de forma progresiva. Este enfoque permite comprobar la viabilidad técnica de cada subsistema antes de proceder a la integración final, reduciendo el riesgo de incompatibilidades arquitectónicas y facilitando la detección temprana de errores de diseño.
 
 El proyecto se estructura en las siguientes \textbf{fases de trabajo}:
 
@@ -76,28 +78,49 @@ El proyecto se estructura en las siguientes \textbf{fases de trabajo}:
 El conjunto de \textbf{tecnologías seleccionadas} para el desarrollo del prototipo incluye:
 
 \begin{itemize}
-    \item \textbf{MATLAB R2025b:} Entorno de cálculo técnico para el modelado de propagación radioeléctrica, con acceso a las toolboxes de Antenna y RF Propagation.
-    \item \textbf{Java 17 y Spring Boot 3.2:} Framework de desarrollo backend para la implementación de servicios REST robustos, con soporte para inyección de dependencias, programación orientada a aspectos y configuración declarativa.
-    \item \textbf{Angular 21 y TypeScript:} Framework de desarrollo frontend para aplicaciones web de página única, con arquitectura basada en componentes, sistema de inyección de dependencias y enlace de datos bidireccional.
+    \item \textbf{MATLAB R2025b:} Entorno de cálculo técnico para el modelado de propagación radioeléctrica, con el \textit{Communications Toolbox} (modelo Longley-Rice y funciones \texttt{txsite}, \texttt{rxsite} y \texttt{sigstrength}) y el \textit{Mapping Toolbox} (lectura e interpolación del GeoTIFF).
+    \item \textbf{Java 17 y Spring Boot 3.2:} Framework de desarrollo backend para servicios REST, con inyección de dependencias, validación declarativa de peticiones y configuración externa.
+    \item \textbf{Angular 21 y TypeScript:} Framework de desarrollo frontend para aplicaciones web de página única, con componentes \textit{standalone}, inyección de dependencias y estado reactivo basado en \textit{signals}.
     \item \textbf{Leaflet 1.9:} Biblioteca JavaScript de código abierto para visualización de mapas interactivos, ligera y extensible mediante plugins.
     \item \textbf{Git y GitHub:} Sistema de control de versiones distribuido para la gestión del código fuente y la colaboración.
 \end{itemize}
 
-La combinación de estas tecnologías permite desarrollar un prototipo modular, escalable y con potencial de extensión hacia funcionalidades avanzadas en trabajos futuros.
+La combinación de estas tecnologías permite desarrollar un prototipo modular y ampliable en trabajos futuros.
+
+\subsection{Recursos y coste}
+\label{subsec:recursos}
+
+El desarrollo no ha requerido gasto económico directo. La licencia de MATLAB y de sus
+\textit{toolboxes} la proporciona la universidad a sus estudiantes, y el resto de
+herramientas (Java, Spring Boot, Maven, Node.js, Angular, Leaflet, Git y \LaTeX) son de
+código abierto o gratuitas. Los mapas base proceden de servicios públicos que no requieren
+clave de API en el volumen de uso del prototipo. Como equipo se ha utilizado un portátil
+de empresa, sin coste adicional para el proyecto; su almacenamiento limitado y las
+restricciones de un equipo corporativo condicionaron algunas decisiones, como no llegar a
+probar el despliegue con contenedores. Por estas razones, la memoria no incluye un
+presupuesto económico: el principal recurso empleado ha sido el tiempo de desarrollo del
+autor.
+
+\subsection{Uso puntual de herramientas de LLM}
+
+Se han utilizado herramientas basadas en modelos de lenguaje para tareas puntuales
+de revisión de erratas y redacción, apoyo al desarrollo del código y revisión de
+coherencia de esta memoria. El autor ha revisado el contenido incorporado y asume
+la responsabilidad del trabajo y de sus resultados.
 
 \section{Estructura del Documento}
 \label{sec:estructura}
 
-El presente documento se organiza en seis capítulos principales y un conjunto de anexos técnicos que documentan aspectos complementarios del desarrollo. La estructura es la siguiente:
+El presente documento se organiza en seis capítulos y varios anexos técnicos:
 
-El \textbf{Capítulo~\ref{cap:capitulo2}} presenta el \textbf{Estado del Arte}, donde se revisa el contexto tecnológico de las redes 5G New Radio, el concepto de gemelo digital aplicado a telecomunicaciones, los modelos de propagación radioeléctrica existentes (con especial énfasis en el modelo de Longley-Rice), las fuentes de datos topográficos disponibles (SRTM, ASTER GDEM), y un análisis comparativo de herramientas comerciales y de código abierto para la planificación de cobertura.
+El \textbf{Capítulo~\ref{cap:capitulo2}} presenta el \textbf{Estado del Arte}, donde se revisa el contexto tecnológico de las redes 5G New Radio, el concepto de gemelo digital aplicado a telecomunicaciones, los modelos de propagación radioeléctrica existentes (con especial énfasis en el modelo de Longley-Rice), las fuentes de datos topográficos disponibles (SRTM, ASTER GDEM), las redes tácticas y los trabajos relacionados, y un análisis comparativo de herramientas comerciales y de código abierto para la planificación de cobertura.
 
-El \textbf{Capítulo~\ref{cap:capitulo3}} describe el \textbf{Análisis y Diseño del Sistema}, detallando los requisitos funcionales y no funcionales del prototipo, la arquitectura general del sistema (modelo cliente-servidor de tres capas: MATLAB, Spring Boot, Angular), el diseño de los interfaces de comunicación (esquema JSON, API REST), y los diagramas de componentes y de secuencia que ilustran el flujo de interacción entre módulos.
+El \textbf{Capítulo~\ref{cap:capitulo3}} describe el \textbf{Análisis y Diseño del Sistema}, detallando los requisitos funcionales y no funcionales del prototipo, la arquitectura de la aplicación Angular y la API Spring Boot, el flujo de referencia MATLAB y los ficheros JSON, así como las interfaces de comunicación.
 
-El \textbf{Capítulo~\ref{cap:capitulo4}} aborda la \textbf{Implementación del Prototipo}, presentando los detalles técnicos de cada componente: la implementación del motor de simulación MATLAB (integración del modelo de Longley-Rice con datos SRTM, generación de matrices de cobertura), el desarrollo del backend Spring Boot (controladores REST, servicios de negocio, repositorios, documentación OpenAPI), y el desarrollo del frontend Angular (componentes de interfaz, servicios HTTP, integración de Leaflet para visualización de heatmaps).
+El \textbf{Capítulo~\ref{cap:capitulo4}} aborda la \textbf{Implementación del Prototipo}, presentando los detalles técnicos de cada componente: los scripts MATLAB (modelo Longley-Rice, cuadrícula de receptores y exportación a JSON), el backend Spring Boot (controladores REST, servicios, motor Java FSPL+Deygout, persistencia en ficheros y documentación OpenAPI) y el frontend Angular (componentes, servicios y visualización con Leaflet).
 
-El \textbf{Capítulo~\ref{cap:capitulo5}} expone las \textbf{Pruebas y Validación}, donde se documentan las pruebas de software, las comprobaciones teóricas de referencia (ecuación de Friis y balance de enlace) y la comparación entre motores; no se presenta esa comparación como validación con mediciones de campo.
+El \textbf{Capítulo~\ref{cap:capitulo5}} expone la \textbf{Validación y Resultados}: las pruebas automatizadas del software, un control sintético de FSPL y difracción entre Java y MATLAB, la comparación con los escenarios históricos y las capacidades de apoyo; no se presenta ninguna comparación como validación con mediciones de campo.
 
 El \textbf{Capítulo~\ref{cap:capitulo6}} concluye el trabajo con las \textbf{Conclusiones y Líneas Futuras}, sintetizando los resultados obtenidos, evaluando el grado de cumplimiento de los objetivos específicos, identificando las limitaciones del prototipo actual y proponiendo extensiones futuras, tales como la incorporación de modelos de propagación 3D más avanzados, la integración de datos de cobertura real mediante campañas de medida, o la extensión del prototipo hacia bandas milimétricas 5G FR2.
 
-Los \textbf{anexos} incluyen documentación complementaria como manuales de instalación y configuración del entorno de desarrollo, diagramas de clases completos, especificaciones detalladas de la API REST, y ejemplos de archivos JSON de entrada y salida.
+Los \textbf{anexos} incluyen los manuales de usuario e instalación, fragmentos de código y la especificación de la API REST.

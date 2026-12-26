@@ -26,9 +26,10 @@ El repositorio se organiza, de forma general, en las siguientes áreas:
 - `versiones memoria/`: versiones exportadas de la memoria.
 - `compose.yaml`: configuración de la demo con Docker Compose.
 
-La memoria v5 incluida en `versiones memoria/` se ha compilado a partir de las
-fuentes de `TFG GD5G/` de esta revisión. Describe las capacidades actuales y sus
-limitaciones; no acredita validación con medidas de campo.
+Las fuentes de `TFG GD5G/` corresponden a la versión de la memoria del 26/12/2026, disponible en
+`versiones memoria/memoria.v2026.12.26.pdf`. Los PDF de esa carpeta se nombran
+con la fecha de cada versión (`memoria.vAAAA.MM.DD.pdf`). La memoria describe las capacidades y limitaciones del
+prototipo; no acredita validación con medidas de campo.
 
 ## Estado del repositorio
 
@@ -97,7 +98,8 @@ Para regenerar opcionalmente las simulaciones de referencia, abrir MATLAB en `ma
 generar_escenarios
 ```
 
-Para compilar la memoria, con `make`, `pdflatex` y `bibtex` instalados:
+Para compilar la memoria, con `make`, `pdflatex`, `bibtex` y el paquete LaTeX
+`lmodern` instalados:
 
 ```powershell
 cd "TFG GD5G"

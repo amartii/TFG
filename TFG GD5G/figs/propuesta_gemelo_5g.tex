@@ -1,0 +1,64 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds}
+\begin{document}
+\begin{tikzpicture}[
+  entity/.style={
+    draw=black!70,
+    rounded corners=2pt,
+    fill=gray!8,
+    text width=2.55cm,
+    minimum height=1.0cm,
+    align=center,
+    inner sep=4pt,
+    font=\sffamily\small
+  },
+  stage/.style={
+    draw=blue!65!black,
+    rounded corners=2pt,
+    fill=blue!5,
+    text width=2.55cm,
+    minimum height=1.35cm,
+    align=center,
+    inner sep=4pt,
+    font=\sffamily\small
+  },
+  flow/.style={-{Latex[length=2mm]}, thick, draw=black!75},
+  notbuilt/.style={-{Latex[length=2mm]}, thick, dashed, draw=red!65!black},
+  physical-boundary/.style={
+    draw=black!65,
+    dashed,
+    rounded corners=3pt,
+    inner sep=5mm
+  },
+  digital-boundary/.style={
+    draw=blue!55!black,
+    rounded corners=3pt,
+    inner sep=5mm
+  }
+]
+  \node[entity] (bubble) {Burbuja 5G táctica\\entidad física de referencia};
+  \node[entity, below=5mm of bubble] (field) {Telemetría y medidas\\de campo en tiempo real\\no implementadas};
+
+  \node[stage, right=16mm of bubble] (model) {Modelo de cobertura\\escenarios y terreno local};
+  \node[stage, right=7mm of model] (simulation) {Simulación\\bajo demanda o escenarios de referencia};
+  \node[stage, right=7mm of simulation] (planning) {Visualización y planificación\\mapa, comparación y apoyos sintéticos};
+
+  \begin{scope}[on background layer]
+    \node[physical-boundary, fit=(bubble)(field),
+      label={[font=\sffamily\scriptsize]above:REFERENCIA FÍSICA NO CONECTADA}] {};
+    \node[digital-boundary, fit=(model)(simulation)(planning),
+      label={[font=\sffamily\scriptsize]above:PROTOTIPO WEB ACTUAL}] {};
+  \end{scope}
+
+  \draw[notbuilt] (bubble.east) -- (model.west);
+  \draw[flow] (model) -- (simulation);
+  \draw[flow] (simulation) -- (planning);
+
+  \node[font=\sffamily\scriptsize,align=center,text width=10cm] at (7,-3.0)
+    {La salida es un proxy de potencia; no es SS-RSRP físico ni validación de campo.
+     No existe actuación automática sobre la burbuja física.};
+\end{tikzpicture}
+\end{document}

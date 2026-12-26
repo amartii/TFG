@@ -1,12 +1,18 @@
 % !TEX root = ../memoria.tex
 
-\chapter{Anexo A: Manual de Usuario}
+\chapter{Manual de Usuario}
 \label{anx:manual_usuario}
 
 Este anexo describe cómo utilizar la aplicación web del gemelo digital una vez
 desplegada en local (véase Anexo~\ref{anx:manual_instalacion} para la instalación).
 Se asume que el backend está escuchando en \texttt{http://localhost:8080} y el
 frontend en \texttt{http://localhost:4200}.
+El despliegue documentado ejecuta ambos procesos por separado, sin Docker (véase la
+Sección~\ref{sec:avances_posteriores}). Esta guía
+distingue la consulta de escenarios JSON históricos de una simulación Java nueva:
+esta última requiere un GeoTIFF configurado. Las capturas históricas se obtuvieron sin
+ese fichero; las de simulación, calibración, recomendación y perfil se realizaron
+posteriormente en una instalación aislada con terreno y observaciones sintéticos.
 
 \section{Pantalla principal}
 \label{sec:manual_pantalla}
@@ -15,49 +21,171 @@ Al abrir la aplicación se carga automáticamente la primera simulación disponi
 en el directorio configurado del backend. La pantalla se compone de tres áreas:
 
 \begin{enumerate}
-\item \textbf{Cabecera}: muestra el título del proyecto y el botón de cambio de
-  tema claro/oscuro de la interfaz.
-\item \textbf{Barra lateral izquierda} (\textit{sidebar}): contiene los controles
-  principales --- selector de simulación, botón de comparación, parámetros y
-  filtro RSRP.
+\item \textbf{Cabecera}: muestra el logotipo y el título «Gemelo 5G ·
+  Planificación de cobertura», unas etiquetas con la frecuencia, el modelo, el terreno y
+  la potencia de la simulación activa, y el botón de cambio de tema claro/oscuro.
+\item \textbf{Barra lateral izquierda}: de arriba abajo, contiene el formulario
+  «Simulación bajo demanda», el selector «Escenario activo», el «Histórico de
+  simulaciones», la «Comparación de escenarios», el «Umbral de señal», la leyenda y las
+  estadísticas.
 \item \textbf{Mapa principal}: ocupa el resto de la ventana y representa el
-  \textit{heatmap} de cobertura sobre la cartografía elegida.
+  \textit{heatmap} y los puntos de cobertura sobre la cartografía elegida. Sobre él se
+  abren los paneles de calibración, recomendación y perfil de enlace.
 \end{enumerate}
+
+La Figura~\ref{fig:captura_mapa_urjc_historico} muestra esta vista con el escenario
+histórico URJC Fuenlabrada seleccionado. Sus puntos proceden del JSON existente; la
+imagen no representa una medición ni el resultado de una petición nueva.
 
 \section{Selección de la simulación activa}
 \label{sec:manual_simulacion}
 
-En la sección ``Simulación Activa'' del \textit{sidebar} hay un menú desplegable
-con todos los escenarios disponibles. Al elegir uno, el frontend llama al
-\textit{endpoint} \texttt{GET /api/simulations/\{id\}}, recibe los puntos de
-cobertura y reconstruye el \textit{heatmap}. El mapa se centra automáticamente
-en la antena transmisora (TX) del nuevo escenario.
+En la sección «Escenario activo» del \textit{sidebar} hay un menú desplegable con los
+escenarios válidos. Al elegir uno, el frontend llama a
+\texttt{GET /api/simulations/\{id\}}, recibe los puntos de cobertura y reconstruye el
+\textit{heatmap}. El mapa se centra automáticamente en la antena transmisora (TX) del
+nuevo escenario.
 
-\section{Creación y apoyos de planificación}
+\section{Histórico y borrado}
+\label{sec:manual_historico}
 
-Para estudiar un emplazamiento se coloca una antena en el mapa y se introducen
-frecuencia, potencia, alturas, área y espaciado. La interfaz solicita el cálculo
-al backend Java y presenta la simulación guardada. El resultado representa un
-proxy de potencia, no una medición de SS-RSRP.
+La sección desplegable «Histórico de simulaciones ($N$)» enumera todos los ficheros del
+directorio de datos. Las entradas válidas muestran su nombre, una marca «A» o «B» si
+están en uso, y un botón «Eliminar». Antes de borrar, el navegador pide confirmación,
+porque la operación elimina de forma permanente el fichero JSON. Las entradas que no se
+pueden leer o cuyo identificador no coincide con el nombre del fichero aparecen como
+«Resumen no válido», con el motivo y un botón «No disponible» desactivado: no se pueden
+seleccionar, comparar ni borrar desde la interfaz.
 
-Como apoyo, las observaciones compatibles se pueden importar para ajustar un
-desplazamiento y evaluar sus residuos sobre un conjunto de reserva. La recomendación
-evalúa candidatos de un área y propone hasta el número de emplazamientos solicitado
-mediante selección voraz;
-no garantiza un óptimo global. El patrón direccional, la pérdida manual de
-\textit{clutter} y el perfil con Fresnel complementan la exploración. La integración
-completa de las interacciones entre estos controles debe verificarse.
+\section{Creación de una simulación}
+\label{sec:manual_creacion}
 
-\section{Filtro RSRP}
+Para preparar una petición, pulse «Colocar o mover antena en el mapa», haga clic en la
+ubicación deseada y complete nombre, altura TX, potencia, frecuencia, lado del área y
+espaciado. La Figura~\ref{fig:captura_configuracion_ubicacion} muestra el formulario
+antes de enviar la petición.
+
+El bloque desplegable «Opciones radio y receptor» contiene los parámetros menos
+frecuentes: ganancia de la antena TX, altura del receptor, pérdidas de cable, una pérdida
+manual de \textit{clutter} y la casilla «Patrón direccional aproximado». Al marcar esta
+última se habilitan el azimut (0° = norte, en sentido horario) y la inclinación
+descendente de la antena (positiva hacia abajo). El \textit{clutter} es una pérdida fija
+que se suma a todos los puntos; no procede de un mapa de usos del suelo.
+
+Al pulsar «Simular», Angular envía
+\texttt{POST /api/simulations}; Spring Boot valida los parámetros y necesita leer el
+GeoTIFF configurado para calcular FSPL+Deygout. Si el raster no existe o no cubre el
+área, la simulación no puede completarse. En el entorno de las capturas históricas
+faltaba ese fichero, por lo que no muestran una petición nueva completada. Los
+recorridos siguientes sí utilizaron un GeoTIFF sintético. La
+Figura~\ref{fig:simulacion_sintetica} muestra el resultado de una petición
+completada con 121 puntos de predicción. La salida es un proxy de potencia, no
+una medición ni SS-RSRP físico.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.46\textheight,keepaspectratio]{figs/captura_simulacion_sintetica.png}
+\caption[Resultado de una simulación sobre terreno sintético.]{Resultado de una simulación con 121 puntos sobre terreno sintético. Fuente: ejecución local propia; fondo cartográfico no cargado.}
+\label{fig:simulacion_sintetica}
+\end{figure}
+
+\section{Calibración, recomendación y perfil de enlace}
+\label{sec:manual_apoyos}
+
+Las Figuras~\ref{fig:calibracion_sintetica}--\ref{fig:perfil_sintetico} muestran
+recorridos completados en una ejecución local aislada, con el GeoTIFF artificial
+generado por \texttt{backend/demo/SyntheticTerrain.java}. La simulación se creó a
+3,5~GHz, con TX en $(40{,}2897,-3{,}8244)$, altura TX de 30~m, altura RX de
+1,5~m, área de 1~km de lado y espaciado de 100~m. El fondo cartográfico no se
+cargó en esta ejecución; el terreno no es SRTM ni representa elevaciones reales.
+
+\paragraph{Calibración.}
+Seleccione el escenario guardado, abra «Observaciones y calibración» y pulse «Importar
+JSON». El fichero debe tener la forma del Listado~\ref{cod:api_calibracion} del
+Anexo~\ref{anx:api}: cada observación indica sus coordenadas, el valor en dBm, la
+magnitud \texttt{prototype\_power\_proxy}, su procedencia (\texttt{real} o
+\texttt{synthetic}), la fuente, la fecha y si pertenece al conjunto de ajuste
+(\texttt{fit}) o de reserva (\texttt{holdout}). Las observaciones que no cumplen el
+formato, quedan lejos de la malla o reutilizan un punto del ajuste aparecen en
+«Descartes» con su motivo. Para este ejemplo se utilizaron dos puntos distintos de la
+malla: uno para ajuste y otro para reserva. Sus observaciones sintéticas se
+construyeron sumando, respectivamente, 2 y 3~dB a las predicciones. La
+Figura~\ref{fig:calibracion_sintetica} muestra un ajuste de 2~dB y un RMSE de
+reserva de 3 a 1~dB tras la corrección. La reserva contiene un único punto: el
+resultado ilustra el procedimiento, no una mejora de precisión demostrada.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.40\textheight,keepaspectratio]{figs/captura_calibracion_sintetica.png}
+\caption[Calibración con observaciones sintéticas.]{Calibración con dos observaciones sintéticas en puntos distintos: ajuste, reserva y residuos. Fuente: ejecución local propia; no son medidas de campo.}
+\label{fig:calibracion_sintetica}
+\end{figure}
+
+\paragraph{Recomendación.}
+Abra «Recomendación de emplazamientos» y elija el «Área objetivo». Con «Cuadrada»,
+pulse «Elegir centro en el mapa» o escriba la latitud y longitud del centro y el lado.
+Con «Polígono dibujado», pulse «Dibujar nuevo polígono», haga clic en el mapa para añadir
+entre 3 y 100 vértices, use «Deshacer último vértice» si es necesario y termine con
+«Cerrar polígono». Después ajuste los nodos máximos, los candidatos y objetivos por lado,
+el umbral y los parámetros radio, y pulse «Calcular recomendación». En la
+Figura~\ref{fig:recomendacion_sintetica} se solicitó un
+máximo de dos nodos para un área cuadrada de 1~km, con cuatro candidatos y ocho
+objetivos por lado y umbral del proxy de $-100$~dBm. El algoritmo seleccionó un
+candidato que cubre los 64 objetivos de esta rejilla artificial. No se garantiza
+un óptimo global ni se comprueba la viabilidad física de los emplazamientos.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.52\textheight,keepaspectratio]{figs/captura_recomendacion_sintetica.png}
+\caption[Recomendación sobre terreno sintético.]{Recomendación calculada sobre terreno sintético: un candidato cubre los 64 puntos objetivo. Fuente: ejecución local propia; fondo cartográfico no cargado.}
+\label{fig:recomendacion_sintetica}
+\end{figure}
+
+\paragraph{Perfil de enlace.}
+Con el escenario seleccionado, abra «Perfil de enlace / Fresnel», indique la latitud y
+longitud del receptor y pulse «Calcular perfil». Solo está disponible para escenarios
+con un único transmisor. En la
+Figura~\ref{fig:perfil_sintetico}, el RX está en $(40{,}2907,-3{,}8244)$:
+la interfaz muestra una distancia redondeada de 0,11~km, el perfil del raster,
+el trayecto y la primera zona de Fresnel. Es una representación calculada sobre
+terreno artificial, sin edificios ni clutter real.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.48\textheight,keepaspectratio]{figs/captura_perfil_sintetica.png}
+\caption[Perfil de enlace sobre terreno sintético.]{Perfil y primera zona de Fresnel para un enlace sobre terreno sintético. Fuente: ejecución local propia; no es una medición.}
+\label{fig:perfil_sintetico}
+\end{figure}
+
+\section{Umbral de señal}
 \label{sec:manual_rsrp}
 
-El \textit{slider} ``Umbral RSRP mínimo'' filtra en tiempo real los puntos de
-cobertura que se muestran en el \textit{heatmap}. Su rango va de $-140$~dBm
-(muestra todos los puntos) a $-40$~dBm. Los nombres de los niveles son etiquetas
-visuales del prototipo; el filtro no equivale a un umbral normativo ni acredita
-la viabilidad de un servicio. El
-contador situado bajo el \textit{slider} indica cuántos puntos pasan el filtro
-de un total y permite explorar el mapa con distintos cortes de RSRP.
+El control deslizante «Mostrar desde RSRP», en la sección «Umbral de señal», oculta los
+puntos con valores inferiores al umbral elegido. Va de $-140$~dBm (muestra todos los
+puntos) a $-40$~dBm en pasos de 5~dB. El contador «Puntos visibles: $n$ / $N$» indica
+cuántos puntos superan el umbral. Los nombres de los niveles son etiquetas visuales del
+prototipo; el filtro no equivale a un umbral normativo ni acredita la viabilidad de un
+servicio. Las estadísticas del panel inferior se calculan siempre sobre todos los puntos,
+sin aplicar este filtro.
+
+La Figura~\ref{fig:captura_filtro_umbral} documenta un umbral de $-100$~dBm y el
+contador de puntos que lo superan en el escenario histórico seleccionado. El contador
+describe el filtrado visual de ese JSON, no la calidad de servicio.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\node[anchor=south west,inner sep=0pt] (filter) at (0,0) {%
+  \includegraphics[width=\textwidth,height=0.43\textheight,keepaspectratio]{figs/captura_filtro_umbral.png}%
+};
+\begin{scope}[x={(filter.south east)},y={(filter.north west)}]
+  \draw[red!80!black,line width=1pt,rounded corners=2pt] (0.11,0.57) rectangle (0.18,0.62);
+  \draw[red!80!black,line width=1pt,rounded corners=2pt] (0.02,0.50) rectangle (0.17,0.55);
+\end{scope}
+\end{tikzpicture}
+\caption{Filtro visual del escenario histórico URJC Fuenlabrada: los recuadros rojos señalan el umbral de $-100$~dBm y el contador de puntos visibles. Fuente: elaboración propia; mapa base \textcopyright{} OpenStreetMap contributors. Los recuadros son marcas explicativas, no controles de la aplicación.}
+\label{fig:captura_filtro_umbral}
+\end{figure}
 
 \section{Inspección puntual}
 \label{sec:manual_inspeccion}
@@ -69,37 +197,56 @@ escala visual de barras (1 a 4 segmentos según el intervalo visual del prototip
 las coordenadas geográficas con seis decimales y los intervalos visuales propios
 del prototipo.
 
+La Figura~\ref{fig:captura_inspeccion_punto} muestra el valor estimado que aparece
+al seleccionar un punto del escenario. La propia interfaz lo identifica como valor
+simulado, no como medición.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\node[anchor=south west,inner sep=0pt] (point) at (0,0) {%
+  \includegraphics[width=\textwidth,height=0.43\textheight,keepaspectratio]{figs/captura_inspeccion_punto.png}%
+};
+\begin{scope}[x={(point.south east)},y={(point.north west)}]
+  \draw[red!80!black,line width=1pt,rounded corners=2pt] (0.58,0.48) rectangle (0.66,0.54);
+\end{scope}
+\end{tikzpicture}
+\caption{Inspección de un punto del escenario histórico: el recuadro rojo señala el valor de $-79{,}6$~dBm que la interfaz identifica como simulado. Fuente: elaboración propia; mapa base \textcopyright{} OpenStreetMap contributors. El recuadro es una marca explicativa, no un control de la aplicación.}
+\label{fig:captura_inspeccion_punto}
+\end{figure}
+
 \section{Comparación de simulaciones}
 \label{sec:manual_comparacion}
 
-El botón ``Comparar simulaciones'' del \textit{sidebar} divide la pantalla en
-dos paneles --- A (a la izquierda) y B (a la derecha) --- separados por un
-\textit{dashboard} central con métricas. La selección de la simulación A es la
-que estuviese activa antes de pulsar el botón; la simulación B se elige en el
-desplegable que aparece bajo el botón.
+El botón «Comparar escenarios» de la sección «Comparación de escenarios» activa el modo
+de comparación. La simulación A es la que estuviese activa; la B se elige en el
+desplegable que aparece en su lugar. Una vez cargada B, la pantalla se divide en dos
+mapas, A a la izquierda y B a la derecha, separados por un panel central con métricas.
 
 El \textit{dashboard} central muestra:
 \begin{itemize}
-\item Diferencia media $\overline{\Delta} = \operatorname{media}(\text{RSRP}_A-\text{RSRP}_B)$ sobre los puntos emparejados.
-\item Cuando los dos escenarios solapan espacialmente, un desglose de zonas
-  donde A es mejor, B es mejor o son similares ($|\Delta| \leq 2$~dB).
+\item Si hay puntos coincidentes, diferencia media sobre los pares y desglose de
+  zonas donde A es mejor, B es mejor o son similares ($|\Delta| \leq 2$~dB).
 \item Distribución comparada de los puntos por intervalos visuales de RSRP.
 \item Tabla de parámetros confrontados (frecuencia, potencia, altura, modelo).
 \end{itemize}
 
 Cada uno de los dos mapas dispone de su propio selector de cartografía, lo que
-permite contrastar la misma cobertura con fondos distintos. El botón
-``Cerrar'' devuelve a la vista única.
+permite contrastar la misma cobertura con fondos distintos. El botón «$\times$ Cerrar
+comparación» del panel, o «Salir de comparación» en la barra lateral, devuelve a la vista
+única.
 
 El emparejamiento espacial usa coordenadas redondeadas a cuatro decimales. Si hay puntos
 coincidentes, la diferencia media y el recuento de zonas se calculan sobre esos pares. Si
 no hay solapamiento, la interfaz muestra únicamente la diferencia entre las medias globales
 de A y B; no presenta recuentos de zonas como si fueran comparaciones punto a punto.
+La Figura~\ref{fig:captura_comparacion_historica} muestra la comparación URJC--Madrid
+disponible: al no solaparse sus áreas, solo presenta estadísticas agregadas.
 
 \section{Selector de cartografía}
 \label{sec:manual_cartografia}
 
-La tarjeta ``Tema'' en la esquina inferior derecha del mapa expone tres
+La tarjeta «Tema» en la esquina inferior derecha del mapa expone tres
 cartografías base: estándar de OpenStreetMap, satélite de ESRI World Imagery y
 relieve de OpenTopoMap. La elección persiste entre sesiones gracias al
 almacenamiento local del navegador.
@@ -108,30 +255,48 @@ almacenamiento local del navegador.
 \label{sec:manual_interpretacion}
 
 El gradiente cromático del \textit{heatmap} representa los intervalos visuales de
-RSRP elegidos por el prototipo, descritos en el Cuadro~\ref{tab:rsrp_umbrales}
-(capítulo~\ref{cap:capitulo4}). Sus etiquetas no son categorías universales de
-calidad ni predicen por sí solas la disponibilidad de un servicio. El icono de
-antena marca la posición exacta del transmisor.
+RSRP elegidos por el prototipo, descritos en la Tabla~\ref{tab:paleta_rsrp}
+(Capítulo~\ref{cap:capitulo3}). Sus etiquetas no son categorías universales de
+calidad ni predicen por sí solas la disponibilidad de un servicio. Como el
+\textit{heatmap} acumula la intensidad de los puntos próximos, su color depende también
+del zoom; para leer un valor concreto conviene usar los puntos o la inspección puntual.
+El icono de antena marca la posición del transmisor.
 
-\chapter{Anexo B: Manual de Instalación}
+\section{Exportación del escenario}
+\label{sec:manual_exportacion}
+
+Para descargar el JSON de una simulación histórica, utilice el UUID seleccionado
+en la ruta \texttt{/api/simulations/\{uuid\}/export}. Por ejemplo:
+
+\begin{lstlisting}[language=bash, caption={Exportación de un escenario como fichero JSON.}]
+SIM_ID=a7ab9bad-3251-424e-915b-8ff3c532de9a
+curl -OJ "http://localhost:8080/api/simulations/${SIM_ID}/export"
+\end{lstlisting}
+
+El endpoint respondió con HTTP~200 y \texttt{Content-Disposition} de descarga para
+ese escenario en la ejecución local. El Anexo~\ref{anx:api} documenta el resto de la
+API. La exportación entrega los datos guardados; no recalcula la simulación.
+
+\chapter{Manual de Instalación}
 \label{anx:manual_instalacion}
 
 \section{Prerrequisitos}
 
-El sistema se ha desarrollado y probado en Windows~11 con las versiones recogidas
-en el Cuadro~\ref{tab:prereqs} del capítulo~\ref{cap:capitulo4}. A modo de
-recordatorio, los componentes mínimos necesarios son:
+El sistema se ha desarrollado y probado en Windows~11 con las versiones de la
+Tabla~\ref{tab:prereqs} del Capítulo~\ref{cap:capitulo4}. Los requisitos son:
 
 \begin{itemize}
-\item \textbf{MATLAB R2025b} (probado con Update~4), solo para reproducir los
-  escenarios y referencias MATLAB, con los \textit{toolboxes}
-  \textit{Communications}, \textit{Mapping} y \textit{Antenna}. Sin
-  \textit{Communications Toolbox} el motor cae en COST-231 con advertencia.
-\item \textbf{Java JDK 17} y \textbf{Apache Maven} 3.9 o superior.
-\item \textbf{Node.js} 18 LTS o superior y \textbf{Angular CLI} 21.
-\item \textbf{Git} con configuración de cuenta en GitHub.
-\item Conexión a Internet para la primera ejecución de \texttt{npm install} y
-  \texttt{mvn} (descargan dependencias).
+\item \textbf{Java JDK~17} y \textbf{Apache Maven} 3.9 o superior, para el backend.
+\item \textbf{Node.js} compatible con Angular~21 (\texttt{\^{}20.19.0},
+  \texttt{\^{}22.12.0} o \texttt{>=24.0.0}) y npm. Angular CLI se instala como
+  dependencia local del proyecto con \texttt{npm install}.
+\item \textbf{Git}, para clonar el repositorio.
+\item \textbf{MATLAB}, solo si se quieren regenerar los escenarios de referencia o el
+  control sintético. Los scripts usan el \textit{Communications Toolbox} (modelo
+  Longley-Rice) y el \textit{Mapping Toolbox} (lectura del GeoTIFF); sin el primero,
+  recurren a COST-231 Hata.
+\item Conexión a Internet para la primera ejecución de \texttt{npm install} y de Maven,
+  que descargan las dependencias, y para cargar los mapas base en el navegador.
 \end{itemize}
 
 \section{Clonado del repositorio}
@@ -143,20 +308,24 @@ cd TFG
 
 \section{Datos de elevación}
 
-El backend Java requiere un GeoTIFF configurado en \texttt{terrain.srtm-path}
-que cubra el área de estudio. Su procedencia debe documentarse: un raster sintético
-no es SRTM aunque un nombre o etiqueta lo indique. Los scripts MATLAB históricos
-pueden utilizar un raster local; si no está disponible, algunas rutas recurren a
-terreno alternativo o plano con advertencia. Debe comprobarse qué datos se utilizaron
-efectivamente antes de interpretar una salida.
+El backend Java necesita un GeoTIFF que cubra el área de estudio. Por defecto lo busca
+en \texttt{matlab/data/srtm\_fuenlabrada.tif} (propiedad \texttt{terrain.srtm-path}). Ese
+fichero no se distribuye con el repositorio: debe descargarse una tesela SRTM de un
+segundo de arco, por ejemplo desde USGS EarthExplorer, y guardarse en esa ruta. Conviene
+indicar su procedencia en la propiedad \texttt{terrain.source}, que se copia en los
+metadatos de cada simulación; un raster sintético no es SRTM aunque su nombre lo sugiera.
+Sin el fichero, la aplicación permite consultar los escenarios guardados, pero las
+simulaciones nuevas, el perfil de enlace y la recomendación responden con
+\texttt{503}.
 
-\section{Generación de simulaciones}
+\section{Generación de escenarios MATLAB (opcional)}
 
-Se abre MATLAB en la carpeta \texttt{matlab/} y se ejecuta el \textit{script}
-\texttt{generar\_escenarios}. El \textit{script} limpia la carpeta de salida y
-genera tres ficheros JSON (URJC suburbano, Sierra rural y Madrid urbano) en
-\texttt{matlab/output/}. Cada fichero contiene metadatos de la simulación y
-hasta varios miles de puntos de cobertura.
+Se abre MATLAB en la carpeta \texttt{matlab/} y se ejecuta \texttt{generar\_escenarios}.
+El script genera tres ficheros JSON (URJC suburbano, Sierra rural y Madrid urbano) en
+\texttt{matlab/output/}. \textbf{Atención}: antes de generarlos, borra todos los
+\texttt{*.json} de esa carpeta, incluidas las simulaciones creadas desde la aplicación
+web, que se guardan en el mismo directorio. Si se quieren conservar, hay que copiarlas
+antes o configurar otro \texttt{simulations.data-dir}.
 
 \section{Backend Spring Boot}
 
@@ -167,12 +336,18 @@ cd backend
 mvn spring-boot:run
 \end{lstlisting}
 
-Maven descarga las dependencias declaradas en \texttt{pom.xml} (Spring Boot~3.2.4,
-\textit{springdoc-openapi}~2.3.0, Jackson, JUnit~5) y arranca el servidor
-\textit{embedded} en el puerto~8080. Para verificar el correcto funcionamiento se
-puede acceder a \texttt{http://localhost:8080/api/simulations} (lista de
-simulaciones) o a \texttt{http://localhost:8080/swagger-ui.html} (documentación
-interactiva).
+Maven descarga las dependencias declaradas en \texttt{pom.xml} y arranca el servidor
+embebido en el puerto~8080. Para comprobar que funciona se puede abrir
+\texttt{http://localhost:8080/api/simulations} (lista de simulaciones) o
+\texttt{http://localhost:8080/swagger-ui.html} (documentación interactiva). Las rutas
+de datos se pueden cambiar al arrancar, por ejemplo:
+
+\begin{lstlisting}[language=bash, caption={Arranque con rutas de datos explícitas.}]
+mvn spring-boot:run -Dspring-boot.run.arguments="\
+--simulations.data-dir=/ruta/simulaciones \
+--terrain.srtm-path=/ruta/tesela.tif \
+--terrain.source='SRTM 1 Arc-Second Global (USGS)'"
+\end{lstlisting}
 
 \section{Frontend Angular}
 
@@ -185,39 +360,82 @@ npm start
 \end{lstlisting}
 
 El servidor de desarrollo de Angular escucha en el puerto~4200. Al abrir
-\texttt{http://localhost:4200} en el navegador se carga la aplicación, que llama
-al backend y muestra la primera simulación disponible.
+\texttt{http://localhost:4200} se carga la aplicación, que llama al backend en
+\texttt{http://localhost:8080} y muestra la primera simulación válida disponible.
 
-\section{Docker Compose}
-Existe una configuración de Docker Compose con raster sintético y persistencia
-aislada. Se comprobó su configuración, pero la construcción y ejecución reales de
-los contenedores y la verificación visual siguen pendientes.
+\section{Ejecución de las pruebas}
+\label{sec:instalacion_pruebas}
+
+Las pruebas automatizadas del Capítulo~\ref{cap:capitulo5} se reproducen con los
+comandos siguientes:
+
+\begin{lstlisting}[language=bash, caption={Pruebas del backend y del frontend.}]
+# Backend: pruebas JUnit e informe JaCoCo
+cd backend
+mvn test
+# Informe de cobertura: target/site/jacoco/index.html
+
+# Frontend: pruebas unitarias y compilacion de produccion
+cd ../frontend
+node --test tests/*.mjs
+npm run build
+\end{lstlisting}
+
+Tres casos del backend se omiten si no se les proporcionan recursos externos. Se
+activan con propiedades del sistema:
+
+\begin{lstlisting}[language=bash, caption={Activación de las pruebas que dependen de datos externos.}]
+# Comparacion con los escenarios historicos MATLAB
+mvn test -Dtest=MatlabScenarioComparisonTest -Dmatlab.comparison=true \
+    -Dmatlab.scenarios=../matlab/output -Dmatlab.raster=/ruta/tesela.tif
+
+# Recomendacion sobre un raster real
+mvn test -Dtest=RecommendationServiceTest -Drecommendation.raster=/ruta/tesela.tif
+
+# Contraste con el resultado de control_java_matlab.m
+mvn test -Dtest=SyntheticMatlabComparisonTest \
+    -Dmatlab.synthetic.result=/ruta/resultado_control.json
+\end{lstlisting}
+
+La prueba de lectura de la tesela SRTM local se ejecuta automáticamente cuando el fichero
+existe en la ruta por defecto.
+
+\section{Despliegue con Docker Compose (no verificado)}
+
+El repositorio incluye un \texttt{compose.yaml} que construye el backend y el frontend y
+genera un GeoTIFF sintético de demostración:
+
+\begin{lstlisting}[language=bash, caption={Arranque previsto con Docker Compose.}]
+docker compose up --build
+\end{lstlisting}
+
+Este despliegue no se ha podido probar: el equipo de desarrollo, un portátil corporativo
+con almacenamiento limitado, no tenía espacio suficiente para construir las imágenes. Se
+documenta como configuración preparada, no como procedimiento verificado.
 
 \section{Preparación de cartografía vectorial (opcional)}
 
-Se proporciona el \textit{script}
-\texttt{scripts/download-pmtiles.ps1}, descrito en el capítulo~\ref{cap:capitulo4},
-que permite preparar un fichero PMTiles local. El catálogo actual no ofrece temas
-vectoriales, por lo que su descarga no activa el uso desconectado.
+El script \texttt{frontend/scripts/download-pmtiles.ps1} descarga un fichero PMTiles
+local. El catálogo actual no ofrece temas vectoriales, por lo que la descarga no
+habilita por sí sola el uso sin conexión.
 
-\chapter{Anexo C: Código Fuente Destacado}
+\chapter{Código Fuente Destacado}
 \label{anx:codigo}
 
-Este anexo recoge los fragmentos de código más representativos de cada capa del
-sistema. La finalidad es proporcionar al lector un acceso rápido a la lógica
-clave sin necesidad de navegar por el repositorio. El listado completo está
-disponible en GitHub en el directorio raíz del TFG.
+Este anexo recoge fragmentos representativos de cada capa que no se han mostrado en
+los capítulos. Se han omitido comentarios, mensajes de consola y algunas
+comprobaciones para abreviarlos; el código completo está en el repositorio del TFG.
 
-\section{Motor MATLAB --- Bloque 4 (modelo de propagación)}
+\section{Motor MATLAB: selección del modelo de propagación}
 
-\begin{lstlisting}[language=matlab, caption={Selección de modelo y cálculo de la pérdida con SRTM.}, label={cod:matlab_block4}]
-% Auto-deteccion de Communications Toolbox
+\begin{lstlisting}[language=matlab, caption={Selección del modelo en el bloque~4 de \texttt{simulacion\_cobertura\_5g.m} (simplificado).}, label={cod:matlab_block4}]
 v_comm = ver('comm');
 tiene_comm_toolbox = ~isempty(v_comm);
 
 if tiene_comm_toolbox
-    % Longley-Rice ITM via Communications Toolbox
-    tx = txsite('Latitude', lat0, 'Longitude', lon0, ...
+    % Longley-Rice ITM (Communications Toolbox)
+    tx = txsite('Name', 'gNodeB_URJC', ...
+        'Latitude', lat0, 'Longitude', lon0, ...
         'AntennaHeight', hTx_m, 'TransmitterFrequency', fc_Hz, ...
         'TransmitterPower', Ptx_W);
     pm = propagationModel('longley-rice');
@@ -226,231 +444,269 @@ if tiene_comm_toolbox
     Prx_dBm = sigstrength(rx_sites, tx, pm);
     modelo_usado = 'Longley-Rice';
 else
-    % COST-231 Hata extendido + correccion de altura efectiva
-    elev_tx = geointerp(elev_data, R, lat0, lon0, 'linear');
+    % COST-231 Hata con altura efectiva corregida por el terreno
+    if tiene_srtm
+        elev_tx = geointerp(elev_data, R, lat0, lon0, 'linear');
+    else
+        elev_tx = 0;
+    end
+    dist_km = sqrt(((lons_flat - lon0) .* 111 .* cosd(lat0)).^2 + ...
+                   ((lats_flat - lat0) .* 111).^2);
+    dist_km = max(dist_km, 0.01);
+    fc_MHz  = fc_Hz / 1e6;
+    a_hRx   = (1.1*log10(fc_MHz) - 0.7)*hRx_m - (1.56*log10(fc_MHz) - 0.8);
     hTx_eff = max(hTx_m + (elev_tx - elev_grid), 5);
-    fc_MHz = fc_Hz / 1e6;
-    a_hRx = (1.1*log10(fc_MHz) - 0.7)*hRx_m - (1.56*log10(fc_MHz) - 0.8);
-    PL_dB = 46.3 + 33.9*log10(fc_MHz) - 13.82*log10(hTx_eff) - a_hRx ...
-          + (44.9 - 6.55*log10(hTx_eff)) .* log10(dist_km) + 3;
+    PL_dB   = 46.3 + 33.9*log10(fc_MHz) - 13.82*log10(hTx_eff) - a_hRx ...
+            + (44.9 - 6.55*log10(hTx_eff)) .* log10(dist_km) + 3;
     Prx_dBm = EIRP_dBm + Grx_dBi - PL_dB;
-    modelo_usado = 'COST-231-Hata+SRTM';
 end
 \end{lstlisting}
 
-\section{Backend Java --- validación de UUID y \textit{path traversal}}
+\section{Backend Java: difracción de Deygout}
 
-\begin{lstlisting}[language=Java, caption={Lectura segura de un fichero JSON por UUID.}, label={cod:backend_service}]
-private static final Pattern UUID_PATTERN = Pattern.compile(
-    "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-" +
-    "[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$");
+El Listado~\ref{cod:deygout} reproduce el cálculo de difracción de
+\texttt{PropagationEngine}. En cada tramo busca el obstáculo con mayor parámetro de
+Fresnel-Kirchhoff $v$, suma su pérdida de filo de cuchillo y repite el proceso a ambos
+lados de ese obstáculo. La pérdida de cada filo usa la aproximación
+$J(v)=6{,}9+20\log_{10}\!\left(\sqrt{(v-0{,}1)^2+1}+v-0{,}1\right)$~dB para
+$v>-0{,}78$, recogida en la Recomendación ITU-R P.526~\cite{itu_p526}.
 
-public JsonNode getById(String id) throws IOException {
-    if (!UUID_PATTERN.matcher(id).matches()) {
-        throw new SimulationNotFoundException(id);
+\begin{lstlisting}[language=Java, caption={Difracción de Deygout en \texttt{PropagationEngine}.}, label={cod:deygout}]
+static double deygoutDiffractionLossDb(
+        double[] distances, double[] effectiveHeights, double wavelength) {
+    if (distances.length != effectiveHeights.length || distances.length < 3) {
+        return 0;
     }
-    Path file = dataDir.resolve(id + ".json").normalize();
-    if (!file.startsWith(dataDir) || !Files.exists(file)) {
-        throw new SimulationNotFoundException(id);
+    double totalLoss = 0;
+    ArrayDeque<Segment> pending = new ArrayDeque<>();
+    pending.push(new Segment(0, distances.length - 1));
+    while (!pending.isEmpty()) {
+        Segment segment = pending.pop();
+        if (segment.end - segment.start < 2) continue;
+        int dominantIndex = -1;
+        double dominantV = Double.NEGATIVE_INFINITY;
+        double segmentLength = distances[segment.end] - distances[segment.start];
+        for (int i = segment.start + 1; i < segment.end; i++) {
+            double d1 = distances[i] - distances[segment.start];
+            double d2 = distances[segment.end] - distances[i];
+            double lineHeight = effectiveHeights[segment.start]
+                + (effectiveHeights[segment.end] - effectiveHeights[segment.start])
+                * d1 / segmentLength;
+            double obstruction = effectiveHeights[i] - lineHeight;
+            double v = obstruction
+                * Math.sqrt(2 * (d1 + d2) / (wavelength * d1 * d2));
+            if (v > dominantV) { dominantV = v; dominantIndex = i; }
+        }
+        if (dominantIndex < 0 || dominantV <= -0.78) continue;
+        totalLoss += knifeEdgeLossDb(dominantV);
+        pending.push(new Segment(segment.start, dominantIndex));
+        pending.push(new Segment(dominantIndex, segment.end));
     }
-    return cache.computeIfAbsent(id, k -> {
-        try { return mapper.readTree(file.toFile()); }
-        catch (IOException e) { throw new RuntimeException(e); }
-    });
+    return totalLoss;
+}
+
+static double knifeEdgeLossDb(double v) {
+    if (v <= -0.78) return 0;
+    double shifted = v - 0.1;
+    return 6.9 + 20 * Math.log10(Math.sqrt(shifted * shifted + 1) + shifted);
 }
 \end{lstlisting}
 
-\section{Frontend Angular --- gestión de estado con \textit{signals}}
+Las alturas de los puntos intermedios del perfil incluyen el abultamiento terrestre
+$d_1 d_2 / (2 k R)$ con $k=4/3$; las de los extremos son la cota del terreno más la
+altura de cada antena. A diferencia de la formulación original, que suele limitarse a
+tres obstáculos, la implementación repite la subdivisión mientras haya obstáculos con
+$v>-0{,}78$.
 
-\begin{lstlisting}[language=JavaScript, caption={\texttt{SimulationService} con \textit{signals} y \texttt{computed}.}, label={cod:frontend_signals}]
-private simulations = signal<Simulation[]>([]);
-private selectedId = signal<string | null>(null);
-private rsrpThreshold = signal<number>(-140);
+\section{Backend Java: selección voraz de emplazamientos}
 
-readonly availableSimulations = this.simulations.asReadonly();
-readonly currentThreshold = this.rsrpThreshold.asReadonly();
-
-readonly currentSimulation = computed(() => {
-  const id = this.selectedId();
-  return this.simulations().find(s => s.simulation_id === id) ?? null;
-});
-
-readonly filteredCoveragePoints = computed(() => {
-  const sim = this.currentSimulation();
-  const threshold = this.rsrpThreshold();
-  return sim?.coverage_points.filter(p => p.rsrp_dbm >= threshold) ?? [];
-});
+\begin{lstlisting}[language=Java, caption={Selección voraz en \texttt{RecommendationService} (fragmento).}, label={cod:greedy}]
+BitSet alreadyCovered = new BitSet(targets);
+List<Site> chosen = new ArrayList<>();
+for (int n = 0; n < r.nodes(); n++) {
+    int best = -1, bestGain = 0;
+    for (int i = 0; i < candidates; i++) {
+        BitSet gain = (BitSet) coverage.get(i).clone();
+        gain.andNot(alreadyCovered);          // objetivos aun no cubiertos
+        if (gain.cardinality() > bestGain) {
+            best = i;
+            bestGain = gain.cardinality();
+        }
+    }
+    if (best < 0) break;                      // ningun candidato aporta mas
+    alreadyCovered.or(coverage.get(best));
+    Coordinate site = candidateGrid.get(best);
+    chosen.add(new Site(site.lat(), site.lon(),
+                        bestGain, alreadyCovered.cardinality()));
+}
 \end{lstlisting}
 
-\section{Frontend Angular --- renderizado del \textit{heatmap}}
+Antes de este bucle, cada candidato calcula con el motor Java qué objetivos superan el
+umbral y guarda el resultado en un \texttt{BitSet}. El bucle añade en cada paso el
+candidato que cubre más objetivos pendientes y se detiene al alcanzar el número de nodos
+pedido o cuando ningún candidato mejora la cobertura.
 
-El listado~\ref{cod:heatmap} del capítulo~\ref{cap:capitulo4} muestra el cuerpo
-de la función \texttt{updateHeatmap} que se ejecuta cada vez que cambian los
-puntos filtrados.
+\section{Frontend Angular: borrado desde el histórico}
 
-\chapter{Anexo D: Especificación API REST}
+\begin{lstlisting}[language=JavaScript, caption={Confirmación y borrado en \texttt{SidebarComponent} (fragmento).}, label={cod:frontend_delete}]
+async deleteFromHistory(id: string, name: string): Promise<void> {
+  const confirmed = window.confirm(
+    `¿Eliminar "${name}" del histórico?\n\n` +
+    `Se borrará permanentemente el archivo ${id}.json del directorio de datos.`
+  );
+  if (!confirmed) return;
+
+  this.historyError.set(null);
+  try {
+    const primaryId = await this.simulationService.deleteSimulation(id);
+    this.comparisonService.reconcileDeletedSimulation(id, primaryId);
+    ...
+\end{lstlisting}
+
+\chapter{Especificación API REST}
 \label{anx:api}
 
-El backend Spring Boot expone una API REST documentada con OpenAPI~3.0 vía
-\texttt{springdoc-openapi-ui} 2.3.0. La documentación interactiva está disponible
-en tiempo de ejecución en \texttt{http://localhost:8080/swagger-ui.html} y la
-especificación en formato JSON en \texttt{http://localhost:8080/api-docs}.
+El backend Spring Boot expone una API REST documentada con OpenAPI~3 mediante
+\texttt{springdoc-openapi}~2.3.0. La documentación interactiva está disponible en
+\texttt{http://localhost:8080/swagger-ui.html} y la especificación en formato JSON en
+\texttt{http://localhost:8080/api-docs}.
 
-\section{Endpoints}
+\section{Rutas y códigos de respuesta}
 
-La API ofrece operaciones de consulta, exportación, creación y borrado bajo el
-\textit{path} base \texttt{/api/simulations}:
+La Tabla~\ref{tab:endpoints} del Capítulo~\ref{cap:capitulo3} enumera las rutas y los
+códigos que puede devolver cada una, y la Sección~\ref{subsec:http_codes} explica su
+significado. La creación de una simulación devuelve \texttt{200} con el JSON completo.
+Todas las respuestas de error tienen la forma:
 
-\begin{table}[h!]
-\centering
-\caption{Endpoints expuestos por el backend.}
-\label{tab:api_endpoints}
-\small
-\begin{tabular}{|l|l|p{6.5cm}|}
-\hline
-\textbf{Método} & \textbf{Ruta} & \textbf{Descripción} \\
-\hline
-GET & \texttt{/api/simulations}                & Lista resumida de simulaciones disponibles, opcionalmente paginada con \texttt{?page=0\&size=10}. \\
-GET & \texttt{/api/simulations/\{id\}}         & JSON completo de una simulación, incluyendo todos los \texttt{coveragePoints}. \\
-GET & \texttt{/api/simulations/\{id\}/export}  & Descarga el JSON con \texttt{Content-Disposition: attachment} para almacenamiento offline. \\
-POST & \texttt{/api/simulations}              & Valida la petición, calcula una simulación con el motor Java y la persiste. \\
-DELETE & \texttt{/api/simulations/\{id\}}      & Elimina la simulación por UUID; la interfaz solicita confirmación previamente. \\
-\hline
-\end{tabular}
-\end{table}
-
-\section{Códigos de respuesta}
-
-\begin{itemize}
-\item \texttt{200~OK}: respuesta correcta con cuerpo JSON.
-\item \texttt{204~No Content}: borrado correcto, sin cuerpo de respuesta.
-\item \texttt{400~Bad Request}: parámetros no válidos o UUID de borrado con formato incorrecto.
-\item \texttt{409~Conflict}: el identificador de la ruta no coincide con la identidad del JSON.
-\item \texttt{404~Not Found}: UUID no encontrado o fichero inexistente. La
-  respuesta de error incluye \texttt{error} y \texttt{detail}.
-\item \texttt{500~Internal Server Error}: errores inesperados de lectura, escritura o borrado.
-\end{itemize}
-
-\section{Esquema de la simulación}
-
-El cuerpo de la respuesta de \texttt{GET /api/simulations/\{id\}} sigue el
-esquema definido en el capítulo~\ref{cap:capitulo3} (sección de modelo de datos)
-y comprende \texttt{id} (UUID v4), \texttt{name}, \texttt{createdAt}
-(ISO~8601 UTC), \texttt{parameters} (parámetros de entrada), \texttt{metadata}
-(metadatos descriptivos) y \texttt{coveragePoints} (lista de
-\texttt{\{lat, lng, rsrp\}}). Los nombres de algunos parámetros difieren entre
-escenarios MATLAB y Java.
-
-\section{Ejemplos de uso con cURL}
-
-\begin{lstlisting}[language=bash, caption={Listar simulaciones.}]
-curl -X GET http://localhost:8080/api/simulations
+\begin{lstlisting}[caption={Cuerpo de una respuesta de error.}]
+{ "error": "Terreno fuera de cobertura",
+  "detail": "..." }
 \end{lstlisting}
 
-\begin{lstlisting}[language=bash, caption={Obtener una simulación concreta (formato pretty con jq).}]
-curl -s http://localhost:8080/api/simulations/a7ab9bad-3251-424e-915b-8ff3c532de9a \
-     | jq '.metadata'
+\section{Consulta y paginación}
+
+\texttt{GET /api/simulations} devuelve la lista completa de resúmenes. Con
+\texttt{?page=0\&size=10} devuelve una página:
+
+\begin{lstlisting}[caption={Respuesta paginada de \texttt{GET /api/simulations?page=0\&size=2}.}]
+{
+  "content": [
+    { "id": "a7ab9bad-3251-424e-915b-8ff3c532de9a",
+      "name": "URJC_Fuenlabrada_Suburbano",
+      "createdAt": "2026-05-09T16:48:44Z",
+      "metadata": { "frequency_ghz": 3.5, "model": "Longley-Rice", ... },
+      "valid": true, "error": null },
+    ...
+  ],
+  "totalElements": 3, "page": 0, "size": 2, "totalPages": 2
+}
 \end{lstlisting}
 
-\begin{lstlisting}[language=bash, caption={Descargar el JSON como fichero.}]
+\texttt{GET /api/simulations/\{id\}} devuelve el JSON completo, con el esquema del
+Listado~\ref{cod:json_schema}, y \texttt{GET /api/simulations/\{id\}/export} lo entrega
+como fichero adjunto.
+
+\section{Creación de una simulación}
+
+\begin{lstlisting}[caption={Cuerpo de \texttt{POST /api/simulations}.}, label={cod:api_simulacion}]
+{
+  "name": "URJC prueba",
+  "frequencyGHz": 3.5,
+  "rxHeightM": 1.5,
+  "areaKm": 1,
+  "gridSpacingM": 100,
+  "cableLossDb": 2,
+  "clutterLossDb": 0,
+  "transmitters": [{
+    "latitude": 40.2897, "longitude": -3.8244,
+    "txHeightM": 30, "txPowerDbm": 40, "txGainDbi": 15,
+    "antennaAzimuthDeg": 90, "antennaDowntiltDeg": 4
+  }]
+}
+\end{lstlisting}
+
+Los campos \texttt{clutterLossDb}, \texttt{antennaAzimuthDeg} y
+\texttt{antennaDowntiltDeg} son opcionales; los dos últimos deben enviarse juntos. Los
+rangos admitidos se describen en la Sección~\ref{sec:backend_java_engine}.
+
+\section{Calibración}
+
+\begin{lstlisting}[caption={Cuerpo de \texttt{POST /api/simulations/\{id\}/calibrations}.}, label={cod:api_calibracion}]
+{
+  "observations": [
+    { "latitude": 40.2897, "longitude": -3.8235,
+      "value": -78.4, "unit": "dBm",
+      "quantity": "prototype_power_proxy",
+      "provenance": "synthetic", "source": "ensayo de ejemplo",
+      "timestamp": "2026-12-26T10:00:00Z", "split": "fit" },
+    { "latitude": 40.2906, "longitude": -3.8244,
+      "value": -80.1, "unit": "dBm",
+      "quantity": "prototype_power_proxy",
+      "provenance": "synthetic", "source": "ensayo de ejemplo",
+      "timestamp": "2026-12-26T10:05:00Z", "split": "holdout" }
+  ]
+}
+\end{lstlisting}
+
+Se admiten entre 1 y 10\,000 observaciones. La respuesta incluye, entre otros, el
+desplazamiento \texttt{offsetDb}, las métricas de reserva \texttt{holdoutMetrics}
+(\texttt{count}, \texttt{biasBeforeDb}, \texttt{biasAfterDb}, \texttt{rmseBeforeDb},
+\texttt{rmseAfterDb}), las observaciones rechazadas con su motivo y el hash
+\texttt{predictionSha256} de la predicción original. \texttt{GET} sobre la misma ruta
+devuelve las calibraciones guardadas.
+
+\section{Perfil de enlace}
+
+\begin{lstlisting}[caption={Cuerpo de \texttt{POST /api/simulations/\{id\}/link-profile}.}]
+{ "receiverLatitude": 40.2907, "receiverLongitude": -3.8244 }
+\end{lstlisting}
+
+La respuesta contiene la distancia, la frecuencia, la longitud de onda, el radio máximo
+de la primera zona de Fresnel y, para cada muestra, la distancia al transmisor, la cota
+del terreno con y sin curvatura, la altura de la línea de visión y los límites de la
+primera zona de Fresnel.
+
+\section{Recomendación de emplazamientos}
+
+\begin{lstlisting}[caption={Cuerpo de \texttt{POST /api/recommendations} para un área cuadrada.}]
+{
+  "latitude": 40.2897, "longitude": -3.8244, "areaKm": 1,
+  "candidateSide": 4, "targetSide": 8, "nodes": 2,
+  "thresholdDbm": -100, "frequencyGHz": 3.5,
+  "txHeightM": 30, "rxHeightM": 1.5,
+  "txPowerDbm": 40, "txGainDbi": 15, "cableLossDb": 2
+}
+\end{lstlisting}
+
+Para un polígono se sustituyen el centro y el lado por
+\texttt{"polygon": [\{"latitude": ..., "longitude": ...\}, ...]}, con entre 3 y 100
+vértices. La respuesta indica el número de candidatos, objetivos y enlaces evaluados, los
+objetivos cubiertos y, para cada emplazamiento elegido, sus coordenadas y los objetivos
+que añade.
+
+\section{Ejemplos con cURL}
+
+\begin{lstlisting}[language=bash, caption={Ejemplos de uso de la API con cURL.}]
+# Listar simulaciones
+curl http://localhost:8080/api/simulations
+
+# Metadatos de una simulacion (requiere jq)
+curl -s http://localhost:8080/api/simulations/\
+a7ab9bad-3251-424e-915b-8ff3c532de9a | jq '.metadata'
+
+# Crear una simulacion con el cuerpo guardado en peticion.json
+curl -X POST -H "Content-Type: application/json" \
+     -d @peticion.json http://localhost:8080/api/simulations
+
+# Descargar y borrar
 curl -OJ http://localhost:8080/api/simulations/<UUID>/export
-\end{lstlisting}
-
-\begin{lstlisting}[language=bash, caption={Borrar una simulación tras confirmar la acción en la interfaz.}]
 curl -X DELETE http://localhost:8080/api/simulations/<UUID>
 \end{lstlisting}
 
 \section{Política CORS}
 
-El servicio configura una política CORS en la clase \texttt{CorsConfig} que permite
-peticiones desde \texttt{http://localhost:4200} (servidor de desarrollo de Angular)
-con los métodos GET, POST y DELETE. Spring gestiona las peticiones \textit{preflight}
-OPTIONS para comprobar el método solicitado; OPTIONS no figura en la lista de métodos
-de aplicación configurados. En producción este
-\textit{origin} debe restringirse al dominio definitivo o eliminar el filtro si
-backend y frontend se sirven desde el mismo \textit{host}.
-
-\chapter{Anexo E: Resultados Adicionales}
-\label{anx:resultados}
-\textit{Escenarios rural montañoso y urbano denso.}
-
-\chapter{Anexo F: Diagramas UML}
-\label{anx:uml}
-
-Este anexo recopila los diagramas UML que ilustran la estructura y el
-comportamiento del sistema. Los diagramas están redactados con notación UML~2.5
-y pueden compilarse a partir de las fuentes situadas en la carpeta
-\texttt{TFG GD5G/figs/uml/} mediante la herramienta PlantUML.
-
-\section{Diagrama de componentes}
-\label{sec:uml_componentes}
-
-El diagrama de componentes refleja la separación en tres capas que se describe
-en los capítulos~\ref{cap:capitulo3} y~\ref{cap:capitulo4}: el motor MATLAB que
-genera ficheros JSON, el backend Spring Boot que sirve esos ficheros mediante
-una API REST y el frontend Angular que consume la API y representa la cobertura.
-En la simulación bajo demanda el backend incorpora además el motor Java; MATLAB se
-utiliza por separado para generar y contrastar referencias.
-
-% \begin{figure}[h!]
-% \centering
-% \includegraphics[width=0.9\textwidth]{figs/uml/componentes.pdf}
-% \caption{Diagrama de componentes del Gemelo Digital 5G.}
-% \label{fig:uml_componentes}
-% \end{figure}
-
-\section{Diagrama de despliegue}
-\label{sec:uml_despliegue}
-
-El despliegue contempla tres nodos lógicos: el \textit{host} de simulación
-(estación de trabajo con MATLAB), el servidor de aplicación (JVM ejecutando el
-\textit{fat-jar} de Spring Boot) y el cliente (navegador con la SPA Angular). En
-el escenario táctico previsto los tres nodos pueden coincidir físicamente en un
-único portátil de campo, sin necesidad de red externa.
-
-% \begin{figure}[h!]
-% \centering
-% \includegraphics[width=0.9\textwidth]{figs/uml/despliegue.pdf}
-% \caption{Diagrama de despliegue mínimo (todo en un portátil).}
-% \label{fig:uml_despliegue}
-% \end{figure}
-
-\section{Diagrama de clases del backend}
-\label{sec:uml_clases}
-
-Las clases principales del paquete \texttt{com.tfg.gemelo5g} son:
-\texttt{SimulationController} (REST), \texttt{SimulationService} (lógica de
-negocio y cache), \texttt{SimulationSummaryDto} (DTO de resumen),
-\texttt{GlobalExceptionHandler} (gestión de errores) y
-\texttt{SimulationNotFoundException}. La relación entre ellas es típica del
-patrón \emph{Controller--Service}: el controlador inyecta el servicio y delega
-la lógica de E/S y validación.
-
-\section{Diagrama de secuencia: carga de una simulación}
-\label{sec:uml_secuencia}
-
-La secuencia de mensajes desde que el usuario selecciona una simulación hasta
-que el \textit{heatmap} se renderiza es la siguiente:
-
-\begin{enumerate}
-\item Usuario selecciona simulación en el \texttt{<select>} del \textit{sidebar}.
-\item \texttt{SidebarComponent} llama a
-  \texttt{simulationService.selectSimulation(id)}.
-\item \texttt{SimulationService} (Angular) emite \texttt{HttpClient.get('/api/simulations/\{id\}')}.
-\item \texttt{SimulationController} (Spring) recibe la petición y delega en
-  \texttt{SimulationService.getById(id)}.
-\item \texttt{SimulationService} (Spring) valida el UUID, comprueba el
-  \textit{path traversal}, consulta la cache y devuelve el \texttt{JsonNode}.
-\item Spring serializa la respuesta como JSON con compresión GZIP.
-\item Angular recibe el JSON, lo mapea a \texttt{Simulation} y actualiza el
-  \textit{signal} \texttt{currentSimulation}.
-\item El \texttt{effect()} de \texttt{MapComponent} se dispara, reconstruye el
-  \textit{heatmap} con \texttt{leaflet.heat} y centra el mapa en la antena TX.
-\end{enumerate}
-
-% \begin{figure}[h!]
-% \centering
-% \includegraphics[width=\textwidth]{figs/uml/secuencia_carga.pdf}
-% \caption{Secuencia de carga de una simulación.}
-% \label{fig:uml_secuencia}
-% \end{figure}
+\texttt{CorsConfig} permite peticiones a \texttt{/api/**} desde
+\texttt{http://localhost:4200}, el servidor de desarrollo de Angular, con los métodos
+\texttt{GET}, \texttt{POST} y \texttt{DELETE}. En un despliegue definitivo, el origen
+debe restringirse al dominio real, o eliminarse la regla si el backend y el frontend se
+sirven desde el mismo \textit{host}.
